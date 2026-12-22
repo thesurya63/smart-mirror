@@ -7,6 +7,8 @@ import { buildTimeline } from './timeline.js';
 import { updateCamera } from './camera.js';
 import { createRoom, SUN } from './room.js';
 import { createScreen } from './screen.js';
+import { createInside } from './inside.js';
+import { createOverlay } from './overlay.js';
 import { createPerson } from './person.js';
 import { exportForBake } from './baked.js';
 
@@ -24,9 +26,12 @@ $('stage').append(renderer.domElement);
 
 const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.05, 1600);
 const screen = await createScreen(timeline, renderer.capabilities.getMaxAnisotropy());
-const { scene: room, baked, updateReflections } = await createRoom(renderer, screen.texture);
-const person = await createPerson(timeline, renderer.capabilities.getMaxAnisotropy());
+const { scene: room, baked, updateReflections, mirror, materials } = await createRoom(renderer, screen.texture);
+const person = await createPerson(timeline, mirror, renderer.capabilities.getMaxAnisotropy());
 room.add(person.group);
+const inside = createInside(timeline, screen.texture, materials, room.environment);
+const overlay = createOverlay($('stage'), timeline.cues);
+const isInside = (time) => time >= timeline.cues.dive && time < timeline.cues.surface;
 if (!baked) console.warn('Baked light is missing or out of date: run npm run bake');
 
 const target = new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType, samples: 4 });
@@ -48,11 +53,13 @@ function resize() {
   renderer.setPixelRatio(ratio); renderer.setSize(cw, ch);
   composer.setPixelRatio(ratio); composer.setSize(cw, ch);
   camera.aspect = a;
+  Object.assign($('overlay').style, { width: `${cw}px`, height: `${ch}px` });
 }
 
 function draw() {
   const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-  updateReflections(camera, size.x, size.y);
+  ao.scene = isInside(t) ? inside.scene : room;
+  if (!isInside(t)) updateReflections(camera, size.x, size.y);
   composer.render();
 }
 /** Draws the film at time t. Everything visible is a function of t alone. */
@@ -61,8 +68,11 @@ function update(time) {
   t = now.t;
   person.update(t);
   screen.update(t);
-  updateCamera(camera, timeline, t);
+  if (isInside(t)) inside.update(t, camera); else updateCamera(camera, timeline, t, mirror);
+  camera.updateMatrixWorld();
+  if (isInside(t)) inside.scene.updateMatrixWorld();
   draw();
+  overlay.update(t, camera, isInside(t) ? inside.labels : []);
   if (!capture) {
     $('seek').value = t;
     $('time').textContent = `${clock(t)} / ${clock(timeline.duration)}`;
@@ -97,7 +107,7 @@ if (!capture) {
   $('seek').oninput = (e) => update(+e.target.value);
   addEventListener('keydown', (e) => { if (e.code === 'Space' && e.target.tagName !== 'BUTTON') { e.preventDefault(); setPlaying(!playing); } });
 }
-window.film = { ready: true, duration: timeline.duration, scenes: timeline.scenes, seek: update,
+window.film = { ready: true, cues: timeline.cues, miss: person.miss, duration: timeline.duration, scenes: timeline.scenes, seek: update,
   /** For checks only: draw the room from any position. */
   view(from, to, fov = 60) {
     camera.position.set(...from); camera.fov = fov; camera.lookAt(...to); camera.updateProjectionMatrix();

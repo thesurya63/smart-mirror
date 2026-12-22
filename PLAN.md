@@ -73,6 +73,8 @@ src/
   room.js        furniture, lights, window
   person.js      character, walk path, touch
   mirror.js      monitor, wooden frame, stand
+  inside.js      the studio where the mirror comes apart; pi.js is the computer model
+  overlay.js     part names and the flash between room and inside view
   screen.js      the assistant and every page on the screen
   person.js      the young man: walk, stand, talk, listen
   mirror-ui.js   cards, email and greeting drawn on the mirror
@@ -153,8 +155,8 @@ Stop after each step for review.
 
 - [x] Step 1: project, clock, room, light, opening glide
 - [x] Step 2: monitor, assistant and pages
-- [ ] Step 3: person (walks in, talks and listens; still to do: touching the screen and leaving)
-- [ ] Step 4: inside view
+- [ ] Step 3: person (walks in, talks, listens, touches the screen; still to do: leaving)
+- [x] Step 4: inside view
 - [ ] Step 5: voices, cameras, subtitles, sound
 - [ ] Step 6: polish and export
 

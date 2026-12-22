@@ -114,9 +114,11 @@ export async function createScreen(timeline, aniso) {
     'how-3': (t) => {
       for (let i = 0; i < 3; i++) { const p = (t * 0.6 + i / 3) % 1; x.strokeStyle = `rgba(92,200,255,${(1 - p) * 0.8})`; x.lineWidth = 8; x.beginPath(); x.arc(1340, 450, 60 + p * 170, 0, TAU); x.stroke(); }
       x.fillStyle = BLUE; x.beginPath(); x.arc(1340, 450, 54, 0, TAU); x.fill(); text('Touch here', 1340, 760, 56, { weight: 600, align: 'center' });
+      const hit = (t - timeline.cues.touch) / 0.9;           // light spreads from the fingertip
+      if (hit > 0) { x.save(); x.globalAlpha = Math.min(1, hit * 2); const g = x.createRadialGradient(1340, 450, 0, 1340, 450, 60 + hit * 1500); g.addColorStop(0, '#d8f4ff'); g.addColorStop(0.6, 'rgba(92,200,255,0.65)'); g.addColorStop(1, 'rgba(92,200,255,0)'); x.fillStyle = g; x.fillRect(-100, 0, W + 200, H); x.restore(); }
     },
-    'inside-0': fact('Monitor', 'In a wooden frame, on a wooden stand'),
-    'inside-1': fact('Screen', 'Time, weather and plans'),
+    'inside-0': today,
+    'inside-1': (t, k) => { title('Your day'); PLAN.forEach((p, i) => row(i, k, p[0] === '3:00 PM' ? '4:00 PM' : p[0], p[1], p[2])); },
     'inside-2': fact('Camera and mic', 'They let me see and hear you'),
     'inside-3': fact('Raspberry Pi', 'The computer that runs my program'),
     'inside-4': fact('The AI', 'Reads your calendar, mail and health data, then answers'),
@@ -124,6 +126,7 @@ export async function createScreen(timeline, aniso) {
     'goodbye-1': today,
   };
   const pages = lines.filter((l) => PAGES[l.id]).map((l) => ({ at: l.start - 0.1, draw: PAGES[l.id] }));
+  pages.push({ at: timeline.cues.surface, draw: today }); pages.sort((a, b) => a.at - b.at);
 
   // ---- The assistant: a living ball of light
   const r = rng(77), blobs = Array.from({ length: 7 }, (_, i) => ({ a: r() * TAU, s: (0.35 + r() * 0.5) * (i % 2 ? 1 : -1), d: 0.2 + r() * 0.35, c: [BLUE, VIOLET, MINT, '#ff8fc7'][i % 4], z: 0.55 + r() * 0.35 }));

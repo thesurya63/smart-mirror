@@ -313,7 +313,7 @@ export async function createRoom(renderer, picture) {
     floor.visible = true; mirror.glass.visible = true;
     on.value = 1;
   };
-  return { scene, baked, updateReflections, mirror };
+  return { scene, baked, updateReflections, mirror, materials: { wood: oak, black } };
 }
 
 /** A calm abstract print. */

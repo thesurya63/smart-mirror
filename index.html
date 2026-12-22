@@ -8,7 +8,13 @@
 <style>
   html, body { margin: 0; height: 100%; background: #000; color: #fff; font: 16px/1.4 system-ui, sans-serif; overflow: hidden; }
   #stage { position: fixed; inset: 0; display: grid; place-items: center; }
+  @font-face { font-family: Label; src: url(/fonts/Inter-SemiBold.otf); font-weight: 600; }
+  @font-face { font-family: Label; src: url(/fonts/Inter-Regular.otf); font-weight: 400; }
   canvas { display: block; }
+  canvas, #overlay { grid-area: 1 / 1; }
+  #overlay { pointer-events: none; }
+  #overlay .name { font: 600 34px Label, sans-serif; fill: #fff; }
+  #overlay .note { font: 400 25px Label, sans-serif; fill: #d4e2f5; }
   button { font: inherit; color: inherit; cursor: pointer; border: 1px solid #ffffff66; border-radius: 999px; background: #000a; padding: .5em 1.2em; }
   button:focus-visible, input:focus-visible { outline: 2px solid #ffc98a; outline-offset: 2px; }
   #start { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 1.25rem; padding: .7em 1.8em; }

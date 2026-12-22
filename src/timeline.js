@@ -22,10 +22,13 @@ export function buildTimeline(clipLengths = {}) {
     scenes.push({ id: s.id, start, end: t, lines });
   }
   const duration = t;
+  const scene = (id) => scenes.find((s) => s.id === id);
+  // Moments that are not lines: the finger lands, the film dives into the screen, and comes back out
+  const touch = scene('how').lines.at(-1).end + 1.1;
+  const cues = { touch, dive: touch + 1.5, surface: scene('inside').end + 0.3 };
   return {
     scenes,
-    duration,
-    scene: (id) => scenes.find((s) => s.id === id),
+    duration, cues, scene,
     /** Where the film is at time t. Pure: same t, same answer. */
     at(time) {
       const c = Math.min(Math.max(time, 0), duration);
