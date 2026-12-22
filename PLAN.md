@@ -39,7 +39,7 @@ Estimates until the voices are recorded.
 | Final video | Headless browser frames joined with ffmpeg | Both installed |
 | Voices, music, effects | ElevenLabs connector | Free plan, 10,000 credits, none used |
 | Wall art or concept images (optional) | ElevenLabs or Higgsfield connector | Higgsfield has 0 credits. ElevenLabs images would use the voice credits. |
-| Wood, fabric and rug textures, window light | Poly Haven or ambientCG | Blocked by the cloud network. Fallback: textures drawn in code. |
+| Wood, fabric and rug textures, window light | Poly Haven | Ready: a test texture downloaded. Fallback: textures drawn in code. |
 | Placeholder person | `Xbot.glb` from the Three.js examples | Reachable. Has walk and idle, no touch. It is a robot-like mannequin. |
 | Final person | Mixamo | Needs an Adobe sign-in, so the owner downloads it |
 
@@ -121,7 +121,7 @@ Stop after each step for review.
 | --- | --- |
 | The cloud machine has no graphics card. A simple test scene took about 0.54 seconds a frame at 1080p, or about 27 minutes for the film. The real scene will be slower, possibly several times. | Re-measure in step 1. Render in resumable chunks. Preview at low resolution. |
 | A code-built person looks artificial | Use the mannequin while building, then swap in a Mixamo character |
-| Code-drawn textures look flat | Allow the texture sites, or supply the files |
+| Textures look repetitive or flat | Use Poly Haven surface detail maps and vary scale and rotation |
 | Voice credits run out | Test one short line per voice before recording the full script |
 
 ## Decisions for the owner
