@@ -87,7 +87,7 @@ export async function createPerson(timeline, mirror, aniso) {
   };
   const legs = [
     leg(L['wake-1'].end + 0.1, SPOT, SHELF, facingMirror, SHELF_FACING),
-    leg(sit - 2.4, SHELF, new THREE.Vector3(2.75, 0, -1.22), SHELF_FACING, Math.PI, { cycles: 1 }),
+    leg(sit - 2.4, SHELF, new THREE.Vector3(2.6, 0, -0.98), SHELF_FACING, Math.PI, { cycles: 1 }),
     leg(stand, new THREE.Vector3(2.12, 0, -1.2), SPOT, 0, facingMirror, { begin: false }),
   ];
   const wipeFrom = legs[0].stop - 0.3, wipeTo = legs[1].at - 0.2;
