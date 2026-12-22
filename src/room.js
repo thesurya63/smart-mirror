@@ -184,7 +184,7 @@ export async function createRoom(renderer, picture, macPicture) {
     const g = metres(rounded(0.27 + r() * 0.015, t, 0.33 + r() * 0.015, t * 0.46, { step: 0.03, puff: 0.004 }), 0.4);
     add(g, cloth[(first + i) % 6], x + (r() - 0.5) * 0.008, h + t / 2, z).rotation.y = (r() - 0.5) * 0.05; h += t; } };
   folded(sx(0.24), on(1), sz + 0.04, 5, 0); folded(sx(0.72), on(1), sz + 0.04, 4, 3);
-  folded(sx(0.76), on(2), sz + 0.04, 3, 1);
+  folded(sx(0.76), on(5), sz + 0.04, 3, 1); // the right of shelf 2 stays clear for dusting
   place(m.wicker_basket_01, sx(0.28), on(0), sz + 0.02, 0, 1); place(m.wicker_basket_01.clone(), sx(0.76), on(0), sz + 0.02, 0, 1);
   place(m.ceramic_vase_02, sx(0.24), on(2), sz, 0, 0.92);
   place(m.brass_vase_03, sx(0.72), on(4), sz, 0, 1.15);

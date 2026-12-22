@@ -19,20 +19,20 @@ export function patchMaterial(mat, { reflective = false } = {}) {
     if (reflective) Object.assign(sh.uniforms, mat.userData.reflection);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
-        attribute vec3 baked; varying vec3 vBaked;
+        attribute vec3 baked; centroid varying vec3 vBaked; // centroid: never read outside the surface
         ${reflective ? 'uniform mat4 uReflMatrix; varying vec4 vReflPos;' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vBaked = baked;
         ${reflective ? 'vReflPos = uReflMatrix * modelMatrix * vec4(position, 1.0);' : ''}`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-        varying vec3 vBaked;
+        centroid varying vec3 vBaked;
         ${reflective ? 'uniform sampler2D uRefl; uniform float uReflOn; varying vec4 vReflPos;' : ''}`)
       .replace('#include <lights_fragment_maps>', `
         // Bounced light, tilted slightly towards the window so fabric and grain keep their relief in the shade.
         vec3 toWindow = normalize((viewMatrix * vec4(-1.0, 0.25, 0.0, 0.0)).xyz);
         float relief = clamp(1.0 + 0.9 * dot(normal - nonPerturbedNormal, toWindow), 0.35, 1.7);
-        irradiance += max(vBaked, 0.0) * PI * relief;
+        irradiance += clamp(vBaked, 0.0, 18.0) * PI * relief;
         #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
           vec3 gloss = getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );
           // Dark corners should not shine

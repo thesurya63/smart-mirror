@@ -3,15 +3,17 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DESK } from './desk.js';
 import { STAND } from './mirror.js';
+import { addTwist } from './twist.js';
+import { rounded } from './shapes.js';
 import { rng, smooth } from './util.js';
 
 const DIR = 'models/person/';
 const STRIDES = 3;          // full walk cycles before he slows down
 const ARRIVE = 0.4;         // he has stopped this long before his first line
 const SPOT = new THREE.Vector3(STAND.x - 0.02, 0, STAND.z + 0.62);
-const SHELF = new THREE.Vector3(-0.62, 0, -2.11), SHELF_FACING = Math.PI - 0.35; // turned a little towards the mirror
+const SHELF = new THREE.Vector3(-0.72, 0, -2.13), SHELF_FACING = Math.PI - 0.3; // turned a little towards the mirror
 const SEAT = new THREE.Vector3(DESK.seat[0], 0, DESK.seat[1] - 0.02);
-const CLOTH = new THREE.Vector3(-0.56, 1.425, -2.6);   // where the cloth lies on the shelf
+const CLOTH = new THREE.Vector3(-0.58, 1.002, -2.66);   // where the cloth lies on the shelf
 const FADE = 0.45;
 
 const VISEMES = ['Sil', 'PP', 'FF', 'TH', 'DD', 'KK', 'CH', 'SS', 'nn', 'RR', 'aa', 'E', 'I', 'O', 'U'];
@@ -36,7 +38,7 @@ export async function createPerson(timeline, mirror, aniso) {
   ];
 
   const group = new THREE.Group(), rig = gltf.scene;
-  const faces = [];
+  const faces = [], skins = [];
   let part = 0;                         // the file keeps its three parts in the order of mats, without names
   rig.traverse((o) => {
     if (!o.isMesh) return;
@@ -44,6 +46,7 @@ export async function createPerson(timeline, mirror, aniso) {
     o.castShadow = o.receiveShadow = true;
     o.frustumCulled = false;            // his bounds move with the skeleton
     o.userData.bake = false;
+    skins.push(o);
     if (o.morphTargetDictionary) faces.push(o);
   });
   group.add(rig);
@@ -130,7 +133,7 @@ export async function createPerson(timeline, mirror, aniso) {
   const arms = Object.fromEntries(['L', 'R'].map((s) => { const b = (n) => bone(`${s}_${n}`); return [s, { upper: b('UpperArm'), fore: b('Forearm'), hand: b('Hand'), index: b('Finger1'), little: b('Finger4'),
     knuckles: ['1', '2', '3', '4'].map((n) => b(`Finger${n}`)), rest: ['1', '11', '12', '2', '21', '22', '3', '31', '32', '4', '41', '42'].map((n) => b(`Finger${n}`)) }]; }));
   const neck = bone('Neck'), head = bone('Head');
-  const posed = [...new Set([B.spine, neck, head, ...Object.values(arms).flatMap((a) => [a.upper, a.fore, a.hand, ...a.rest])])], kept = posed.map((b) => b.quaternion.clone());
+  const posed = [...new Set([bone('Spine'), B.spine, bone('Spine2'), neck, head, ...Object.values(arms).flatMap((a) => [a.upper, a.fore, a.hand, ...a.rest])])], kept = posed.map((b) => b.quaternion.clone());
   const at = (b) => b.getWorldPosition(new V());
   const turnWorld = (b, q) => { // rotate a joint by a world-space turn
     const parent = b.parent.getWorldQuaternion(new Q()), world = b.getWorldQuaternion(new Q()).premultiply(q);
@@ -146,17 +149,22 @@ export async function createPerson(timeline, mirror, aniso) {
     const along = (u * u - f * f + d * d) / (2 * d), out = Math.sqrt(Math.max(0, u * u - along * along));
     const p = pole.clone(); p.addScaledVector(line, -p.dot(line)).normalize();
     const elbow = s.clone().addScaledVector(line, along).addScaledVector(p, out);
-    aim(a.upper, at(a.fore).sub(s), elbow.clone().sub(s));
-    aim(a.fore, at(a.hand).sub(at(a.fore)), wrist.clone().sub(at(a.fore)));
+    // The elbow is a hinge: turn the upper arm until its hinge lies across the bend, then only fold the forearm
+    const du = elbow.clone().sub(s).normalize(), df = wrist.clone().sub(elbow).normalize(), across = du.clone().cross(df).normalize();
+    const world = new Q().setFromRotationMatrix(basis(du, across)).multiply(new Q().setFromRotationMatrix(basis(new V(1, 0, 0), a.hinge)).invert());
+    a.upper.quaternion.copy(a.upper.parent.getWorldQuaternion(new Q()).invert().multiply(world));
+    a.fore.quaternion.setFromAxisAngle(a.hinge, du.angleTo(df)); a.upper.updateMatrixWorld(true);
   }
   /** Rests a flat hand at a place: fingers along `dir`, index finger on the `thumb` side. */
-  function lay(a, wrist, dir, thumb, pole, k, fingers) {
+  function lay(a, wrist, dir, thumb, pole, k, fingers, turn = 1) {
     if (k <= 0) return;
+    const before = a.hand.getWorldQuaternion(new Q());
     const joints = [a.upper, a.fore, a.hand, ...a.rest], start = joints.map((b) => b.quaternion.clone());
     for (const b of a.rest) b.quaternion.copy(openHand.get(b));
     fingers(a); a.hand.updateMatrixWorld(true);
     const now = basis(at(a.knuckles[1]).sub(at(a.hand)).normalize(), at(a.index).sub(at(a.little)).normalize());
     const world = new Q().setFromRotationMatrix(basis(dir.clone().normalize(), thumb)).multiply(new Q().setFromRotationMatrix(now).invert()).multiply(a.hand.getWorldQuaternion(new Q()));
+    if (turn < 1) world.copy(before.slerp(world, turn));
     bend(a, wrist, pole);
     a.hand.quaternion.copy(a.fore.getWorldQuaternion(new Q()).invert().multiply(world));
     joints.forEach((j, i) => j.quaternion.slerpQuaternions(start[i], j.quaternion.clone(), k));
@@ -165,18 +173,34 @@ export async function createPerson(timeline, mirror, aniso) {
   const openHand = new Map(Object.values(arms).flatMap((a) => a.rest).map((b) => [b, b.quaternion.clone()]));
   const Z = new V(0, 0, 1), fold = (b, angle) => b.quaternion.multiply(new Q().setFromAxisAngle(Z, angle));
 
+  acts.idle.setEffectiveWeight(1); mixer.update(0);
+  for (const a of Object.values(arms)) { const q = a.fore.quaternion, s = q.w < 0 ? -1 : 1; a.hinge = new V(0, q.y * s, q.z * s).normalize(); }
+  acts.idle.setEffectiveWeight(0);
+  const twist = addTwist(skins, Object.values(arms));
+
   // ---- Dusting the shelf with a cloth
-  const cloth = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.12, 24, 18).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xe0b04a, roughness: 1, side: THREE.DoubleSide }));
-  { const p = cloth.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setXYZ(i, x + 0.004 * Math.sin(z * 70), 0.004 + 0.0045 * Math.sin(x * 62 + 2 * Math.sin(z * 40)) + 0.003 * Math.sin(z * 90 + x * 30), z + 0.004 * Math.sin(x * 60)); } cloth.geometry.computeVertexNormals(); }
+  const cloth = new THREE.Mesh(rounded(0.17, 0.011, 0.13, 0.005, { step: 0.006 }), new THREE.MeshStandardMaterial({ color: 0xd9a63f, roughness: 1 }));
+  { const p = cloth.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)], up = y > 0 ? 1 : 0;
+    p.setXYZ(i, x + 0.004 * Math.sin(z * 55 + 1) + 0.002 * Math.sin(z * 140), y + 0.0055 + up * (0.0025 * Math.sin(x * 75 + 2 * Math.sin(z * 45)) + 0.0015 * Math.sin(z * 110 + x * 40)), z + 0.004 * Math.sin(x * 48) + 0.0015 * Math.sin(x * 130)); } cloth.geometry.computeVertexNormals(); }
   cloth.userData.bake = false; cloth.castShadow = cloth.receiveShadow = true;
-  const wiping = (t) => smooth((t - wipeFrom) / 0.8) * (1 - smooth((t - wipeTo + 0.7) / 0.7));
-  const placeCloth = (t) => {
-    const on = smooth((t - wipeFrom - 0.8) / 0.6) * (1 - smooth((t - wipeTo + 1.5) / 0.7)) * (1 - 0.65 * during('person', t)), a = (t - wipeFrom) * 3.6;
-    cloth.position.set(CLOTH.x + 0.15 * on * Math.sin(a), CLOTH.y, CLOTH.z + 0.018 * on * Math.sin(a * 0.5 + 1)); cloth.rotation.y = 0.12 * on * Math.sin(a + 0.6);
+  const wiping = (t) => smooth((t - wipeFrom) / 1.1) * (1 - smooth((t - wipeTo + 0.9) / 0.9));
+  const stroke = (t) => smooth((t - wipeFrom - 1) / 0.7) * (1 - smooth((t - wipeTo + 1.7) / 0.7)) * (1 - 0.6 * during('person', t));
+  const placeCloth = (t) => { // long strokes across, creeping towards the back and front again
+    const on = stroke(t), a = (t - wipeFrom) * 3.3;
+    cloth.position.set(CLOTH.x + 0.13 * on * Math.sin(a), CLOTH.y, CLOTH.z + on * (0.03 * Math.sin(a * 0.31 + 1) + 0.018 * Math.cos(a))); cloth.rotation.y = -0.25 * on * Math.sin(a - 0.5);
   };
   function dust(t) {
     const k = wiping(t); if (k <= 0) return;
-    lay(arms.R, cloth.position.clone().add(new V(0.01, 0.052, 0.04)), new V(-0.08, -0.26, -1), new V(-1, 0, 0), new V(0.55, -1, 0.1), k, () => {});
+    // The hand travels over the shelf edge, not through it
+    const from = at(arms.R.hand), end = cloth.position.clone().add(new V(0.035, 0.05, 0.075)), via = new V((from.x + end.x) / 2 + 0.03, 1.2, -2.36);
+    const wrist = from.multiplyScalar((1 - k) ** 2).addScaledVector(via, 2 * k * (1 - k)).addScaledVector(end, k * k);
+    lay(arms.R, wrist, new V(-0.3 - 0.6 * (cloth.position.x - CLOTH.x), -0.2, -1), new V(-1, 0, -0.1), new V(0.8, -1, 0.35), smooth(k / 0.3), (a) => a.knuckles.forEach((b, i) => { fold(b, 0.1 + 0.03 * i); fold(a.rest[i * 3 + 1], 0.16); fold(a.rest[i * 3 + 2], 0.1); }), k);
+  }
+  /** Leaning into the work: the back bends forward and follows the strokes. */
+  const spine = [bone('Spine'), bone('Spine1'), bone('Spine2')];
+  function lean(pitch, yaw) {
+    const g = group.rotation.y;
+    for (const b of spine) { turnWorld(b, new Q().setFromAxisAngle(new V(Math.cos(g), 0, -Math.sin(g)), pitch / 3)); turnWorld(b, new Q().setFromAxisAngle(new V(0, 1, 0), yaw / 3)); }
   }
 
   // ---- Typing: hands over the keyboard, fingers tapping in uneven bursts
@@ -248,7 +272,7 @@ export async function createPerson(timeline, mirror, aniso) {
       else { const at = Math.min(into - now.t2, len('walkStop') - 1e-4); acts.walkStop.time = at; w.walkStop = 1 - smooth((t - now.stop) / FADE); done = now.want - stopRun + travelled('walkStop', at); }
       const u = THREE.MathUtils.clamp(done / now.want, 0, 1), dir = now.path.getTangentAt(u);
       now.path.getPointAt(u, group.position);
-      const along = now.begin ? nearAngle(now.turnFrom, Math.atan2(dir.x, dir.z), smooth(into / 0.9)) : Math.atan2(dir.x, dir.z);
+      const along = now.begin ? nearAngle(now.turnFrom, Math.atan2(dir.x, dir.z), smooth(into / 1.15)) : Math.atan2(dir.x, dir.z);
       group.rotation.y = nearAngle(along, now.turnTo, smooth((u - 0.75) / 0.25));
     } else {
       let done = walkDistance;
@@ -277,15 +301,26 @@ export async function createPerson(timeline, mirror, aniso) {
       const glance = Math.max(talk, 0.25 * listen);
       lookAt(macScreen.clone().lerp(keysAt, 0.35 * smooth(Math.sin(t * 1.3) * 3 - 1.5)).lerp(mirror.centre, glance), 0.95);
       type(t);
-    } else if (busy > 0) {
-      lookAt(cloth.position.clone().lerp(mirror.centre, Math.max(talk, 0.75 * smooth(Math.sin(t * 0.8 + 1) * 3) * listen)), busy * 0.95);
-      dust(t);
-    } else if (now) lookAt(mirror.centre, 0.8 * (now === legs[1] ? 0.7 * smooth((t - now.at - 0.6) / 0.6) : 1) * (1 - smooth((t - now.stop) / 0.8)) * smooth((t - now.at) / 0.5));
+    } else if (now) {
+      const hang = arms.L.upper.getWorldQuaternion(new Q());
+      if (busy > 0) lean(0.24 * busy, busy * (0.22 - 1.1 * (cloth.position.x - CLOTH.x)));
+      const walkLook = 0.8 * (now === legs[1] ? 0.7 * smooth((t - now.at - 0.6) / 0.6) : 1) * (1 - smooth((t - now.stop) / 0.8)) * smooth((t - now.at) / 0.5);
+      const work = smooth(busy / 0.6), glance = Math.max(talk, 0.75 * smooth(Math.sin(t * 0.8 + 1) * 3) * listen);
+      if (walkLook + work > 0) lookAt(mirror.centre.clone().lerp(cloth.position, work / (work + walkLook) * (1 - glance * work)), Math.max(walkLook, 0.95 * work));
+      if (busy > 0) { // the free arm keeps hanging down while the back leans
+        const p = arms.L.upper.parent.getWorldQuaternion(new Q()).invert();
+        arms.L.upper.quaternion.slerp(p.multiply(hang), 0.8 * busy); arms.L.upper.updateMatrixWorld(true);
+        dust(t);
+      }
+    }
 
     reach(t);
+    twist();
 
     face(t);
     faces.forEach((o, i) => { for (const [k, name] of slots[i]) o.morphTargetInfluences[k] = shape[name] ?? 0; });
   }
-  return { group, cloth, update, enterAt, stopAt, miss: () => miss };
+  /** For checks: where a joint is now, in metres. */
+  const joint = (n) => bone(n).getWorldPosition(new V()).toArray();
+  return { group, cloth, joint, update, enterAt, stopAt, miss: () => miss };
 }
