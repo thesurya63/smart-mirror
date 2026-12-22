@@ -141,13 +141,13 @@ Stop after each step for review.
 | Webcam | On top of the frame, outside the mirror | Build guide |
 | Wooden stand | Glass centre at 1.42 m, leaning back 5 degrees, back leg 60 cm behind | Chosen for the film: the guide gives no stand sizes |
 
-The script has a speaker, but the guide's parts list does not. It is needed for step 4.
+The guide's parts list has no speaker, so the owner agreed to add a small one: about 10 x 4 x 4 cm, in the gap under the monitor.
 
 ## Decisions
 
 - **Length:** about 2 minutes. Agreed. The current estimate is 2:05 with the full script.
 - **Voices:** male for the person, female for the mirror. Accents still open; needed by step 5.
-- **Person:** still open. Needed by step 3.
+- **Person:** a realistic young man in casual clothes.
 
 ## Progress
 

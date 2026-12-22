@@ -44,6 +44,11 @@ export function createMirror(wood, black, lens) {
   mesh(rounded(...BUILD.monitor, 0.045, 0.006, { step: 0.06 }), black, 0, y, glassZ - 0.004 - 0.0225);
   for (const x of [-0.15, 0.15]) timber(0.03, ih, 0.018, x, y, 0.016);
 
+  // Small speaker in the 5 cm gap under the monitor, firing down through the air holes. It is hidden inside
+  // the box, so it takes no baked light; the inside view (step 4) shows it properly.
+  const speaker = mesh(rounded(0.1, 0.042, 0.042, 0.006, { step: 0.03 }), new THREE.MeshStandardMaterial({ color: 0x18191b, roughness: 0.6 }), -0.05, y - ih / 2 + 0.024, 0.05);
+  speaker.name = 'speaker'; speaker.userData.bake = false;
+
   // ---- Webcam on top of the frame, outside the mirror
   const top = y + oh / 2;
   mesh(rounded(0.034, 0.012, 0.05, 0.004, { step: 0.02 }), black, 0, top + 0.006, depth - 0.028);
