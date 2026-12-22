@@ -1,0 +1,95 @@
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { N8AOPass } from 'n8ao';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { buildTimeline } from './timeline.js';
+import { updateCamera } from './camera.js';
+import { createRoom } from './room.js';
+
+const capture = new URLSearchParams(location.search).has('capture');
+document.body.classList.toggle('capture', capture);
+const $ = (id) => document.getElementById(id);
+
+const timeline = buildTimeline();
+const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: capture, powerPreference: 'high-performance' });
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.88;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+$('stage').append(renderer.domElement);
+
+const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.05, 60);
+const room = await createRoom(renderer);
+
+const target = new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType, samples: 4 });
+const composer = new EffectComposer(renderer, target);
+const ao = new N8AOPass(room, camera, 16, 16); // draws the room and adds soft contact shadows
+Object.assign(ao.configuration, { aoRadius: 0.45, distanceFalloff: 0.6, intensity: 2.6, gammaCorrection: false });
+ao.configuration.color = new THREE.Color(0x1c0f06);
+ao.setQualityMode('Medium');
+composer.addPass(ao);
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(16, 16), 0.1, 0.5, 1.6));
+composer.addPass(new OutputPass());
+
+// Nothing in the room moves the sun, so its shadows are drawn once until there is a person (step 3).
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
+
+let t = 0, playing = false, last = 0;
+
+function resize() {
+  const w = innerWidth, h = innerHeight, a = 16 / 9;
+  const cw = Math.min(w, h * a), ch = cw / a;
+  const ratio = capture ? 1 : Math.min(devicePixelRatio, 1.5);
+  renderer.setPixelRatio(ratio); renderer.setSize(cw, ch);
+  composer.setPixelRatio(ratio); composer.setSize(cw, ch);
+  camera.aspect = a;
+}
+
+/** Draws the film at time t. Everything visible is a function of t alone. */
+function update(time) {
+  const now = timeline.at(time);
+  t = now.t;
+  updateCamera(camera, timeline, t);
+  composer.render();
+  if (!capture) {
+    $('seek').value = t;
+    $('time').textContent = `${clock(t)} / ${clock(timeline.duration)}`;
+  }
+}
+const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+function setPlaying(on) {
+  if (on && t >= timeline.duration) t = 0;
+  playing = on; last = performance.now();
+  $('toggle').textContent = on ? 'Pause' : 'Play';
+  $('start').hidden = true;
+  if (on) requestAnimationFrame(frame);
+}
+function frame(now) {
+  if (!playing) return;
+  const next = t + Math.max(0, now - last) / 1000;
+  last = now;
+  update(next);
+  if (t >= timeline.duration) setPlaying(false); else requestAnimationFrame(frame);
+}
+
+resize();
+update(0);
+addEventListener('resize', () => { resize(); update(t); });
+
+if (!capture) {
+  $('seek').max = timeline.duration;
+  $('start').textContent = 'Play film'; $('start').disabled = false;
+  $('start').onclick = () => setPlaying(true);
+  $('toggle').onclick = () => setPlaying(!playing);
+  $('seek').oninput = (e) => update(+e.target.value);
+  addEventListener('keydown', (e) => { if (e.code === 'Space' && e.target.tagName !== 'BUTTON') { e.preventDefault(); setPlaying(!playing); } });
+}
+window.film = { ready: true, duration: timeline.duration, scenes: timeline.scenes, seek: update,
+  /** For checks only: draw the room from any position. */
+  view(from, to, fov = 60) {
+    camera.position.set(...from); camera.fov = fov; camera.lookAt(...to); camera.updateProjectionMatrix();
+    composer.render();
+  } };

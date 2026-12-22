@@ -1,0 +1,44 @@
+{
+  "scenes": [
+    { "id": "opening", "lead": 8, "tail": 0, "lines": [] },
+    { "id": "wake", "lead": 2.5, "tail": 0.8, "lines": [
+      ["person", "Good morning."],
+      ["mirror", "Good morning, Chiku. Ready for your day?"]
+    ] },
+    { "id": "briefing", "lead": 0, "tail": 0.5, "lines": [
+      ["person", "What meetings do I have today?"],
+      ["mirror", "Two. A team call at 10, and a client demo at 3."],
+      ["person", "And the rest of my schedule?"],
+      ["mirror", "Gym at 6, then dinner with your family at 8."],
+      ["person", "How is my health looking?"],
+      ["mirror", "You slept seven hours and walked 6,200 steps yesterday. Drink some water."],
+      ["person", "What's the weather like?"],
+      ["mirror", "Sunny and 29 degrees. Light clothes will be fine."]
+    ] },
+    { "id": "email", "lead": 0.7, "tail": 0.7, "lines": [
+      ["mirror", "One email needs you. Anil asks to move your demo to 4."],
+      ["person", "Reply that 4 works for me."],
+      ["mirror", "Here is the draft: Hi Anil, 4 PM works. See you then."],
+      ["person", "Send it."],
+      ["mirror", "Sent. I also moved the demo to 4 on your calendar."]
+    ] },
+    { "id": "how", "lead": 0, "tail": 2, "lines": [
+      ["person", "How do you do all this?"],
+      ["mirror", "I listen to you, an AI works out what you need, and I show it here."],
+      ["person", "Can I see what's inside you?"],
+      ["mirror", "Of course. Touch the glass."]
+    ] },
+    { "id": "inside", "lead": 2.5, "tail": 0.5, "lines": [
+      ["mirror", "This is two-way glass. It reflects you and lets my screen shine through."],
+      ["mirror", "Behind it, a screen shows your day."],
+      ["mirror", "These let me see and hear you."],
+      ["mirror", "This computer runs my program."],
+      ["mirror", "The AI reads your calendar, mail and health data, then answers."],
+      ["mirror", "The wooden frame holds it together, and this speaker is my voice."]
+    ] },
+    { "id": "goodbye", "lead": 1.5, "tail": 5, "lines": [
+      ["person", "That's brilliant. I have a demo to win."],
+      ["mirror", "Good luck, Chiku. See you tonight."]
+    ] }
+  ]
+}

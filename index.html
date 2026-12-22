@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart mirror film</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #fff; font: 16px/1.4 system-ui, sans-serif; overflow: hidden; }
+  #stage { position: fixed; inset: 0; display: grid; place-items: center; }
+  canvas { display: block; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 1px solid #ffffff66; border-radius: 999px; background: #000a; padding: .5em 1.2em; }
+  button:focus-visible, input:focus-visible { outline: 2px solid #ffc98a; outline-offset: 2px; }
+  #start { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 1.25rem; padding: .7em 1.8em; }
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 1rem; align-items: center; padding: .8rem 1.2rem; background: linear-gradient(#0000, #000b); }
+  #seek { flex: 1; min-width: 0; accent-color: #ffc98a; }
+  #time { font-variant-numeric: tabular-nums; }
+  .capture #start, .capture #bar { display: none; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<button id="start" disabled>Loading…</button>
+<div id="bar"><button id="toggle">Play</button><input id="seek" type="range" min="0" step="0.01" value="0" aria-label="Film position"><span id="time"></span></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

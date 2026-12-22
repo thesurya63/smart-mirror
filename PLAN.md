@@ -35,7 +35,8 @@ Estimates until the voices are recorded.
 
 | Need | Source | Status on 22 December 2026 |
 | --- | --- | --- |
-| Room, mirror, parts | Three.js code | Ready |
+| Mirror, parts, sofa, flowers, lamp | Three.js code | Room pieces done in step 1 |
+| Table, cabinet, armchair, plants, vases | Poly Haven models (CC0) | Done in step 1 |
 | Final video | Headless browser frames joined with ffmpeg | Both installed |
 | Voices, music, effects | ElevenLabs connector | Free plan, 10,000 credits, none used |
 | Wall art or concept images (optional) | ElevenLabs or Higgsfield connector | Higgsfield has 0 credits. ElevenLabs images would use the voice credits. |
@@ -95,7 +96,7 @@ The project lives at the top of this repo, not in a `smart-mirror-film` subfolde
 
 ### Technical choices
 
-- **Three.js 0.188 with Vite 8, using WebGL.** The cloud browser has no WebGPU.
+- **Three.js 0.187 with Vite 8, using WebGL.** The cloud browser has no WebGPU. Contact shadows come from `n8ao`, whose companion package does not support 0.188 yet.
 - **Mirror:** Three.js `Reflector` for the reflection, with a transparent, glowing text layer just in front. Text is drawn on a high-resolution canvas so it stays sharp in close-ups.
 - **Look:** warm sun through the window, soft shadows, environment lighting, filmic tone mapping and light bloom. Heavier effects only if export time allows.
 - **Touch:** the arm is posed in code to reach an exact point on the glass, since the placeholder has no touch animation.
@@ -119,13 +120,28 @@ Stop after each step for review.
 
 | Risk | Plan |
 | --- | --- |
-| The cloud machine has no graphics card. A simple test scene took about 0.54 seconds a frame at 1080p, or about 27 minutes for the film. The real scene will be slower, possibly several times. | Re-measure in step 1. Render in resumable chunks. Preview at low resolution. |
+| The cloud machine has no graphics card. Measured in step 1: about 2.5 seconds a frame at 1080p, or roughly 2 hours for the film. The reflection and person will add to that. | Render in resumable chunks. Preview at low resolution. |
 | A code-built person looks artificial | Use the mannequin while building, then swap in a Mixamo character |
 | Textures look repetitive or flat | Use Poly Haven surface detail maps and vary scale and rotation |
 | Voice credits run out | Test one short line per voice before recording the full script |
 
-## Decisions for the owner
+## Decisions
 
-1. **Length:** 2:05 with the full script (planned), or cut lines to stay at 1:45.
-2. **Person:** which Mixamo character to download. Needed by the end of step 3.
-3. **Voices:** accent and gender for the person and the mirror. Needed by step 5.
+- **Length:** about 2 minutes. Agreed. The current estimate is 2:05 with the full script.
+- **Voices:** male for the person, female for the mirror. Accents still open; needed by step 5.
+- **Person:** still open. Needed by step 3.
+
+## Progress
+
+- [x] Step 1: project, clock, room, light, opening glide
+- [ ] Step 2: mirror and cards
+- [ ] Step 3: person
+- [ ] Step 4: inside view
+- [ ] Step 5: voices, cameras, subtitles, sound
+- [ ] Step 6: polish and export
+
+## Commands
+
+- `npm install`, then `npm run dev` to watch in a browser
+- `npm run check` for test stills, console errors and repeatability (needs Playwright)
+- `node tools/export.mjs 0 8 1280` for a silent preview clip (needs Playwright and ffmpeg)
