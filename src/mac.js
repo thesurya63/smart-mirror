@@ -7,7 +7,7 @@ const W = 1920, H = 1080, INK = '#151412', SOFT = '#5a574f', CLAY = '#d97757', G
 const ACTIONS = { 'briefing-1': 'Checked calendar', 'briefing-3': 'Checked calendar', 'briefing-5': 'Checked health data', 'briefing-7': 'Checked weather',
   'email-0': 'Checked mail', 'email-2': 'Wrote a draft', 'email-4': 'Sent the reply and moved the demo' };
 
-export function createMacScreen(timeline, aniso) {
+export function createMacScreen(timeline, typing, aniso) {
   const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
   const x = canvas.getContext('2d'), texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = aniso;
@@ -53,7 +53,13 @@ export function createMacScreen(timeline, aniso) {
       x.globalAlpha = 1;
     }
     x.restore();
-    box(140, 904, 1040, 76, 24, '#ffffff', LINE); text('Speak to the mirror, or type here', 176, 952, 28, '#a19d92');
+    box(140, 904, 1040, 76, 24, '#ffffff', LINE); {
+      const note = typing.typed(t), caret = Math.floor(t * 1.8) % 2 === 0;
+      if (note) { // what his fingers are typing; a long note shows its end
+        font(28, 400); const wide = x.measureText(note).width, px = 176 - Math.max(0, wide - 950);
+        x.save(); x.beginPath(); x.rect(170, 910, 980, 64); x.clip(); text(note, px, 952, 28); x.fillStyle = CLAY; if (caret) x.fillRect(px + wide + 4, 926, 3, 34); x.restore();
+      } else text('Speak to the mirror, or type here', 176, 952, 28, '#a19d92');
+    }
 
     // Connection panel
     text('Connected device', 1274, 152, 26, SOFT, 500); box(1274, 176, 512, 250, 24, '#ffffff', LINE);

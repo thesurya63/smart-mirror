@@ -6,6 +6,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildTimeline } from './timeline.js';
 import { updateCamera } from './camera.js';
 import { createRoom, SUN } from './room.js';
+import { createTyping, createKeyPresses } from './typing.js';
 import { createMacScreen } from './mac.js';
 import { createScreen } from './screen.js';
 import { createInside } from './inside.js';
@@ -27,10 +28,12 @@ $('stage').append(renderer.domElement);
 
 const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.05, 1600);
 const screen = await createScreen(timeline, renderer.capabilities.getMaxAnisotropy());
-const mac = createMacScreen(timeline, renderer.capabilities.getMaxAnisotropy());
+const typing = createTyping(timeline);
+const mac = createMacScreen(timeline, typing, renderer.capabilities.getMaxAnisotropy());
 const { scene: room, baked, updateReflections, mirror, materials } = await createRoom(renderer, screen.texture, mac.texture);
-const person = await createPerson(timeline, mirror, renderer.capabilities.getMaxAnisotropy());
+const person = await createPerson(timeline, mirror, typing, renderer.capabilities.getMaxAnisotropy());
 room.add(person.group, person.cloth);
+const pressKeys = createKeyPresses(room, typing);
 const inside = createInside(timeline, screen.texture, materials, room.environment);
 const overlay = createOverlay($('stage'), timeline.cues);
 const isInside = (time) => time >= timeline.cues.dive && time < timeline.cues.surface;
@@ -69,7 +72,7 @@ function update(time) {
   const now = timeline.at(time);
   t = now.t;
   person.update(t);
-  screen.update(t); mac.update(t);
+  screen.update(t); mac.update(t); pressKeys(t);
   mirror.speakLight(screen.state); inside.speakLight(screen.state);
   if (isInside(t)) inside.update(t, camera); else updateCamera(camera, timeline, t, mirror);
   camera.updateMatrixWorld();
@@ -110,7 +113,7 @@ if (!capture) {
   $('seek').oninput = (e) => update(+e.target.value);
   addEventListener('keydown', (e) => { if (e.code === 'Space' && e.target.tagName !== 'BUTTON') { e.preventDefault(); setPlaying(!playing); } });
 }
-window.film = { ready: true, cues: timeline.cues, miss: person.miss, joint: person.joint, pose: person.update, duration: timeline.duration, scenes: timeline.scenes, seek: update,
+window.film = { ready: true, cues: timeline.cues, miss: person.miss, typingMiss: person.typingMiss, joint: person.joint, pose: person.update, duration: timeline.duration, scenes: timeline.scenes, seek: update,
   /** For checks only: draw the room from any position. */
   view(from, to, fov = 60) {
     camera.position.set(...from); camera.fov = fov; camera.lookAt(...to); camera.updateProjectionMatrix();

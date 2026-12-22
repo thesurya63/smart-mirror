@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DESK } from './desk.js';
 import { STAND } from './mirror.js';
+import { smoother } from './smoother.js';
+import { KEYBOARD } from './typing.js';
 import { addTwist } from './twist.js';
 import { rounded } from './shapes.js';
 import { rng, smooth } from './util.js';
@@ -20,7 +22,7 @@ const VISEMES = ['Sil', 'PP', 'FF', 'TH', 'DD', 'KK', 'CH', 'SS', 'nn', 'RR', 'a
 const LETTERS = { a: 'aa', e: 'E', i: 'I', o: 'O', u: 'U', y: 'I', p: 'PP', b: 'PP', m: 'PP', f: 'FF', v: 'FF', t: 'DD', d: 'DD', l: 'nn', n: 'nn',
   k: 'KK', g: 'KK', c: 'KK', q: 'KK', x: 'KK', h: 'E', j: 'CH', s: 'SS', z: 'SS', r: 'RR', w: 'U' };
 
-export async function createPerson(timeline, mirror, aniso) {
+export async function createPerson(timeline, mirror, typing, aniso) {
   const tl = new THREE.TextureLoader();
   const tex = async (file, srgb) => {
     const x = await tl.loadAsync(DIR + file);
@@ -42,12 +44,14 @@ export async function createPerson(timeline, mirror, aniso) {
   let part = 0;                         // the file keeps its three parts in the order of mats, without names
   rig.traverse((o) => {
     if (!o.isMesh) return;
+    if (part < 2) o.geometry = smoother(o.geometry, part ? 2 : 1);
     o.material = mats[part++];
     o.castShadow = o.receiveShadow = true;
     o.frustumCulled = false;            // his bounds move with the skeleton
     o.userData.bake = false;
     skins.push(o);
-    if (o.morphTargetDictionary) faces.push(o);
+    if (o.geometry.morphAttributes.position && o.morphTargetDictionary) faces.push(o);
+    else { o.morphTargetInfluences = undefined; o.morphTargetDictionary = undefined; }
   });
   group.add(rig);
 
@@ -114,7 +118,7 @@ export async function createPerson(timeline, mirror, aniso) {
       const chars = line.text.toLowerCase().replace(/[^a-z ]/g, ''), at = (t - line.start) / (line.end - line.start) * chars.length;
       for (let i = Math.floor(at) - 1; i <= at + 1; i++) {
         const v = LETTERS[chars[i]], w = 1 - Math.abs(at - i - 0.5) / 1.4;
-        if (v && w > 0) add(v, w * 0.75);
+        if (v && w > 0) add(v, w * 0.5);
       }
     }
     const warm = 0.12 + 0.16 * during('mirror', t);
@@ -131,9 +135,10 @@ export async function createPerson(timeline, mirror, aniso) {
     index: bone('R_Finger1'), i1: bone('R_Finger11'), i2: bone('R_Finger12'), little: bone('R_Finger4') };
   const curl = ['2', '21', '22', '3', '31', '32', '4', '41', '42'].map((n) => bone(`R_Finger${n}`)), straight = [B.index, B.i1, B.i2];
   const arms = Object.fromEntries(['L', 'R'].map((s) => { const b = (n) => bone(`${s}_${n}`); return [s, { upper: b('UpperArm'), fore: b('Forearm'), hand: b('Hand'), index: b('Finger1'), little: b('Finger4'),
-    knuckles: ['1', '2', '3', '4'].map((n) => b(`Finger${n}`)), rest: ['1', '11', '12', '2', '21', '22', '3', '31', '32', '4', '41', '42'].map((n) => b(`Finger${n}`)) }]; }));
+    knuckles: ['1', '2', '3', '4'].map((n) => b(`Finger${n}`)), rest: ['1', '11', '12', '2', '21', '22', '3', '31', '32', '4', '41', '42', '0', '01', '02'].map((n) => b(`Finger${n}`)) }]; }));
   const neck = bone('Neck'), head = bone('Head');
-  const posed = [...new Set([bone('Spine'), B.spine, bone('Spine2'), neck, head, ...Object.values(arms).flatMap((a) => [a.upper, a.fore, a.hand, ...a.rest])])], kept = posed.map((b) => b.quaternion.clone());
+  const eyes = [bone('LEye'), bone('REye')];
+  const posed = [...new Set([...eyes, bone('Spine'), B.spine, bone('Spine2'), neck, head, ...Object.values(arms).flatMap((a) => [a.upper, a.fore, a.hand, ...a.rest])])], kept = posed.map((b) => b.quaternion.clone());
   const at = (b) => b.getWorldPosition(new V());
   const turnWorld = (b, q) => { // rotate a joint by a world-space turn
     const parent = b.parent.getWorldQuaternion(new Q()), world = b.getWorldQuaternion(new Q()).premultiply(q);
@@ -203,13 +208,32 @@ export async function createPerson(timeline, mirror, aniso) {
     for (const b of spine) { turnWorld(b, new Q().setFromAxisAngle(new V(Math.cos(g), 0, -Math.sin(g)), pitch / 3)); turnWorld(b, new Q().setFromAxisAngle(new V(0, 1, 0), yaw / 3)); }
   }
 
-  // ---- Typing: hands over the keyboard, fingers tapping in uneven bursts
+  // ---- Typing: every finger reaches for its own key, following the words in typing.js
+  const board = new THREE.Matrix4().compose(new V(DESK.keys[0], DESK.top + 0.008, DESK.keys[2]), new Q().setFromAxisAngle(new V(1, 0, 0), 0.035), new V(1, 1, 1));
+  const PAD = 0.0075, REACH = 0.021;   // half a fingertip's thickness, and last joint to the middle of the pad
+  /** Bends a finger's two outer joints until it is the right length, then points it at the key. */
+  function press([base, middle, end], target) {
+    const scale = base.getWorldScale(new V()).x, l1 = middle.position.x * scale, l2 = end.position.x * scale, from = at(base), want = from.distanceTo(target);
+    const r1 = 2 * Math.atan2(openHand.get(middle).z, openHand.get(middle).w), r2 = 2 * Math.atan2(openHand.get(end).z, openHand.get(end).w);
+    const size = (m) => { const a = r1 + m, b = a + r2 + 0.55 * m; return Math.hypot(l1 + l2 * Math.cos(a) + REACH * Math.cos(b), l2 * Math.sin(a) + REACH * Math.sin(b)); };
+    let lo = 0, hi = 1.7; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (size(m) > want) lo = m; else hi = m; }
+    fold(middle, lo); fold(end, 0.55 * lo); base.updateMatrixWorld(true);
+    const tip = end.localToWorld(new V(REACH / scale, 0, 0));
+    aim(base, tip.sub(from), target.clone().sub(from));
+    return end.localToWorld(new V(REACH / scale, 0, 0)).distanceTo(target);
+  }
+  const STRETCH = [0.6, 0.45, 0.5, 0.9];   // how much the hand helps each finger, index to little
+  let typingMiss = {};
   function type(t) {
-    const [kx, ky, kz] = DESK.keys, busy = 1 - 0.85 * Math.max(during('person', t), smooth(Math.sin(t * 0.9) * 4 - 2.6));
+    typingMiss = {};
     for (const [n, s] of [['L', -1], ['R', 1]]) {
-      const sway = 0.018 * Math.sin(t * 1.7 + s) * busy;
-      lay(arms[n], new V(kx + s * 0.1 + sway, ky + 0.062, kz + 0.135), new V(-s * 0.12, -0.12, -1), new V(-s, 0, 0), new V(s * 0.7, -1, 0.3), 1,
-        (a) => a.knuckles.forEach((b, i) => { const press = Math.max(0, Math.sin(t * (9 + 2.3 * i) + i * 2.1 + s) * Math.sin(t * 3.1 + i * 1.7)) * busy; fold(b, 0.2 + 0.26 * press); fold(a.rest[i * 3 + 1], 0.38); }));
+      const a = arms[n], spots = [0, 1, 2, 3, 4].map((i) => typing.finger(n, i, t)), rest = typing.finger(n, 1, -1);
+      // The hand drifts a little towards whichever finger is stretching, and dips with each press
+      const drift = [0, 1, 2, 3].reduce((d, i) => { const h = typing.finger(n, i, -1); return [d[0] + (spots[i].x - h.x) * STRETCH[i], d[1] + (spots[i].z - h.z) * STRETCH[i], d[2] + Math.min(0, spots[i].y) * 0.8]; }, [0, 0, 0]);
+      spots[4].x += drift[0]; spots[4].z += drift[1] * 0.6; // the thumb goes along with the hand
+      const wrist = new V(rest.x + s * 0.027 + drift[0], 0.047 + 0.0015 * Math.sin(t * 1.9 + s) + drift[2], rest.z + (s < 0 ? 0.137 : 0.132) + drift[1]).applyMatrix4(board);
+      lay(a, wrist, new V(-s * 0.16, 0.03, -1), new V(-s, 0.16, 0), new V(s * 0.75, -1, 0.35), 1, (h) => h.knuckles.forEach((b) => fold(b, 0.45)));
+      spots.forEach((p, i) => { typingMiss[n + i] = (press(i === 4 ? a.rest.slice(12) : a.rest.slice(i * 3, i * 3 + 3), new V(p.x, KEYBOARD.top + PAD + p.y, p.z).applyMatrix4(board))); });
     }
   }
 
@@ -225,6 +249,21 @@ export async function createPerson(timeline, mirror, aniso) {
       turnWorld(b, new Q().setFromAxisAngle(new V(0, 1, 0), yaw * share));
       const g = body + now + yaw; turnWorld(b, new Q().setFromAxisAngle(new V(-Math.cos(g), 0, Math.sin(g)), pitch * share));
     }
+  }
+  // Eyes finish the turn the head leaves over, and make the small quick jumps real eyes make
+  const eyeForward = eyes.map((e) => new V(0, 0, 1).applyQuaternion(e.getWorldQuaternion(new Q()).invert())), jumps = [];
+  { const q = rng(91); for (let a = 0; a < timeline.duration; a += 0.5 + q() * 1.7) jumps.push([a, (q() - 0.5) * 0.11, (q() - 0.5) * 0.06]); }
+  function gaze(target, t) {
+    group.updateMatrixWorld(true);
+    const i = jumps.findLastIndex((x) => t >= x[0]), b = jumps[Math.max(i, 0)], a = jumps[Math.max(i - 1, 0)], k = smooth((t - b[0]) / 0.06);
+    const f = face0.clone().applyQuaternion(head.getWorldQuaternion(new Q())).normalize();
+    eyes.forEach((e, n) => {
+      const d = target.clone().sub(at(e)).normalize(); d.x += a[1] + (b[1] - a[1]) * k; d.y += a[2] + (b[2] - a[2]) * k; d.normalize();
+      const off = f.angleTo(d); if (off > 0.42) d.copy(f.clone().lerp(d, 0.42 / off).normalize());
+      const parent = e.parent.getWorldQuaternion(new Q()).invert(), world = e.getWorldQuaternion(new Q());
+      world.premultiply(new Q().setFromUnitVectors(eyeForward[n].clone().applyQuaternion(world), d));
+      e.quaternion.copy(parent.multiply(world));
+    });
   }
   const macScreen = new V(...DESK.screen), keysAt = new V(...DESK.keys);
 
@@ -297,16 +336,19 @@ export async function createPerson(timeline, mirror, aniso) {
     posed.forEach((b, i) => kept[i].copy(b.quaternion));
     group.updateMatrixWorld(true);
 
+    let looking = mirror.centre;
     if (seated) {
       const glance = Math.max(talk, 0.25 * listen);
-      lookAt(macScreen.clone().lerp(keysAt, 0.35 * smooth(Math.sin(t * 1.3) * 3 - 1.5)).lerp(mirror.centre, glance), 0.95);
+      looking = macScreen.clone().lerp(keysAt, 0.35 * smooth(Math.sin(t * 1.3) * 3 - 1.5)).lerp(mirror.centre, glance);
+      lookAt(looking, 0.95);
       type(t);
     } else if (now) {
       const hang = arms.L.upper.getWorldQuaternion(new Q());
       if (busy > 0) lean(0.24 * busy, busy * (0.22 - 1.1 * (cloth.position.x - CLOTH.x)));
       const walkLook = 0.8 * (now === legs[1] ? 0.7 * smooth((t - now.at - 0.6) / 0.6) : 1) * (1 - smooth((t - now.stop) / 0.8)) * smooth((t - now.at) / 0.5);
       const work = smooth(busy / 0.6), glance = Math.max(talk, 0.75 * smooth(Math.sin(t * 0.8 + 1) * 3) * listen);
-      if (walkLook + work > 0) lookAt(mirror.centre.clone().lerp(cloth.position, work / (work + walkLook) * (1 - glance * work)), Math.max(walkLook, 0.95 * work));
+      if (walkLook + work > 0) looking = mirror.centre.clone().lerp(cloth.position, work / (work + walkLook) * (1 - glance * work));
+      if (walkLook + work > 0) lookAt(looking, Math.max(walkLook, 0.95 * work));
       if (busy > 0) { // the free arm keeps hanging down while the back leans
         const p = arms.L.upper.parent.getWorldQuaternion(new Q()).invert();
         arms.L.upper.quaternion.slerp(p.multiply(hang), 0.8 * busy); arms.L.upper.updateMatrixWorld(true);
@@ -314,6 +356,7 @@ export async function createPerson(timeline, mirror, aniso) {
       }
     }
 
+    gaze(looking, t);
     reach(t);
     twist();
 
@@ -322,5 +365,5 @@ export async function createPerson(timeline, mirror, aniso) {
   }
   /** For checks: where a joint is now, in metres. */
   const joint = (n) => bone(n).getWorldPosition(new V()).toArray();
-  return { group, cloth, joint, update, enterAt, stopAt, miss: () => miss };
+  return { group, cloth, joint, update, enterAt, stopAt, miss: () => miss, typingMiss: () => typingMiss };
 }

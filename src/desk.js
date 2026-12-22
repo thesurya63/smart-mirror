@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { block, metres, rounded } from './shapes.js';
+import { KEYBOARD, KEYS } from './typing.js';
 
 export const DESK = { x0: 1.5, x1: 2.88, z0: -3.07, z1: -2.42, top: 0.74, screen: [2.06, 1.12, -2.84], keys: [2.02, 0.752, -2.59], seat: [2.02, -2.03] };
 
@@ -18,6 +19,14 @@ function lattice() {
     for (let k = 0; k < 3; k++) { const a = k * 2.094 + 0.52; x.fillStyle = '#000'; x.beginPath(); x.arc(cx + Math.cos(a) * 17, cy + Math.sin(a) * 17, 11, 0, 7); x.fill(); }
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+
+function lettering() {
+  const c = document.createElement('canvas'), k = 7000; c.width = KEYBOARD.w * k; c.height = KEYBOARD.d * k;
+  const x = c.getContext('2d'); x.fillStyle = '#4a4b4e'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  for (const { label, x: kx, z } of KEYS) { x.font = `500 ${label.length === 1 ? 46 : label.length < 4 ? 26 : 22}px Screen, sans-serif`; x.fillText(label.length === 1 ? label.toUpperCase() : label, (kx + KEYBOARD.w / 2) * k, (z + KEYBOARD.d / 2) * k); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16;
   return t;
 }
 
@@ -49,12 +58,18 @@ export function createDesk({ walnut, black, brass, std }, picture, { chair, lamp
   add(rounded(0.18, 0.006, 0.19, 0.0025, { step: 0.03 }), alu, sx, top + 0.003, sz - 0.02);
 
   // ---- Keyboard and trackpad
-  const kz = z1 - 0.17, kb = add(rounded(0.42, 0.006, 0.125, 0.0025, { step: 0.03 }), alu, sx - 0.04, top + 0.008, kz); kb.rotation.x = 0.035;
-  const keys = [];
-  const rows = [Array(14).fill(1), [1.5, ...Array(12).fill(1), 1.5], [1.8, ...Array(11).fill(1), 2.2], [2.3, ...Array(10).fill(1), 2.7], [1, 1, 1.3, 5.6, 1.3, 1, 1, 1, 1.0]];
-  rows.forEach((row, j) => { const sum = row.reduce((a, b) => a + b), u = 0.404 / sum; let x = -0.202; for (const w of row) { const k = rounded(w * u - 0.0028, 0.003, 0.0188, 0.001, { step: 0.05 }); k.translate(x + (w * u) / 2, 0.0042, -0.0465 + j * 0.0232); keys.push(k); x += w * u; } });
-  kb.add(Object.assign(new THREE.Mesh(mergeGeometries(keys), keyMat), { castShadow: true, receiveShadow: true }));
-  add(rounded(0.15, 0.007, 0.11, 0.0025, { step: 0.03 }), keyMat, sx + 0.28, top + 0.0065, kz);
+  const kb = add(rounded(KEYBOARD.w, 0.006, KEYBOARD.d, 0.0025, { step: 0.03 }), alu, DESK.keys[0], top + 0.008, DESK.keys[2]), kz = DESK.keys[2]; kb.rotation.x = 0.035;
+  const starts = (list) => list.reduce((a, q) => [...a, a.at(-1) + q.attributes.position.count], [0]);
+  const caps = KEYS.map((k) => rounded(k.w, 0.003, k.d, 0.001, { step: 0.05 }).translate(k.x, 0.0042, k.z));
+  const letters = KEYS.map((k) => { // each letter is a small see-through patch cut from one picture of the whole board
+    const q = new THREE.PlaneGeometry(k.w - 0.003, k.d - 0.003).rotateX(-Math.PI / 2).translate(k.x, KEYBOARD.top + 0.00012, k.z), p = q.attributes.position, uv = q.attributes.uv;
+    for (let n = 0; n < 4; n++) uv.setXY(n, p.getX(n) / KEYBOARD.w + 0.5, 0.5 - p.getZ(n) / KEYBOARD.d);
+    return q;
+  });
+  const part = (list, mat, name) => { const m = new THREE.Mesh(mergeGeometries(list), mat); m.name = name; m.userData.starts = starts(list); m.receiveShadow = true; m.frustumCulled = false; kb.add(m); return m; };
+  part(caps, keyMat, 'keycaps').castShadow = true;
+  part(letters, std({ map: lettering(), transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -1 }), 'keyletters').userData.bake = false;
+  add(rounded(0.15, 0.007, 0.11, 0.0025, { step: 0.03 }), keyMat, DESK.keys[0] + 0.245, top + 0.0065, kz);
 
   // ---- Mac Pro: steel space frame and handles round a drilled aluminium body
   const px = x1 - 0.2, pz = z0 + 0.27, pw = 0.2, ph = 0.42, pd = 0.42, py = top + 0.035;
