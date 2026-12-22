@@ -48,6 +48,8 @@ export function patchMaterial(mat, { reflective = false } = {}) {
   return mat;
 }
 
+const TINT = [0.95, 1, 1.12];       // a touch less orange than the raw result
+const FILL = [1.1, 1, 0.85];        // colour of the room's average light
 const fromHalf = THREE.DataUtils.fromHalfFloat;
 
 /** Loads the baked colours. Returns false, leaving a plain fill, if they are missing or out of date. */
@@ -67,7 +69,14 @@ export async function applyBake(scene) {
     used.add(m.geometry);
     const n = m.geometry.attributes.position.count * 3;
     const out = new Float32Array(n);
-    if (fresh) for (let i = 0; i < n; i++) out[i] = fromHalf(data[at + i]);
+    if (fresh) {
+      for (let i = 0; i < n; i++) out[i] = fromHalf(data[at + i]) * TINT[i % 3];
+      // Points buried in, or on the back of, thin overlapping parts (leaves, slats) record no light at all.
+      let dark = 0;
+      for (let i = 0; i < n; i += 3) if (out[i] + out[i + 1] + out[i + 2] < 0.09) dark++;
+      const floor = dark > n / 3 * 0.08 ? 0.17 : 0.03;
+      for (let i = 0; i < n; i++) out[i] = Math.max(out[i], floor * FILL[i % 3]);
+    }
     else out.fill(0.5);
     at += n;
     m.geometry.setAttribute('baked', new THREE.BufferAttribute(out, 3));

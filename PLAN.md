@@ -122,7 +122,7 @@ Stop after each step for review.
 
 | Risk | Plan |
 | --- | --- |
-| The cloud machine has no graphics card. Measured in step 1: about 2.5 seconds a frame at 1080p, or roughly 2 hours for the film. The reflection and person will add to that. | Render in resumable chunks. Preview at low resolution. |
+| The cloud machine has no graphics card. See Progress for the latest measured time per frame. | Render in resumable chunks. Preview at low resolution. |
 | A code-built person looks artificial | Use the mannequin while building, then swap in a Mixamo character |
 | Textures look repetitive or flat | Use Poly Haven surface detail maps and vary scale and rotation |
 | Voice credits run out | Test one short line per voice before recording the full script |
