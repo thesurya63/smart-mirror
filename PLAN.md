@@ -125,6 +125,24 @@ Stop after each step for review.
 | Textures look repetitive or flat | Use Poly Haven surface detail maps and vary scale and rotation |
 | Voice credits run out | Test one short line per voice before recording the full script |
 
+## Set and mirror (updated at the owner's request)
+
+- **Room:** a modern apartment on about the 15th floor. Glass wall with a city view, large porcelain tiles, walnut wardrobe, pendant, strip and spot lighting, real-looking plants.
+- **Look:** realistic, not cartoon-like. Bounced light is calculated in Blender and stored in `public/bake/light.bin`. Rerun `npm run bake` after moving or changing anything in the room.
+- **Mirror:** built to the owner's build guide and free-standing, not on the wall.
+
+| Part | Size | Source |
+| --- | --- | --- |
+| Mirror sheet, landscape | 60 x 40 cm, 3 mm two-way acrylic | Build guide |
+| Visible glass, after the 1 cm lip | 58 x 38 cm | Build guide |
+| Box, inside and outside | 60.2 x 40.2 cm and about 64 x 44 cm | Build guide |
+| Side planks | 9 cm wide, 1.8 cm thick | Build guide |
+| Monitor | 22 inch, landscape, held by two wooden bars | Build guide |
+| Webcam | On top of the frame, outside the mirror | Build guide |
+| Wooden stand | Glass centre at 1.42 m, leaning back 5 degrees, back leg 60 cm behind | Chosen for the film: the guide gives no stand sizes |
+
+The script has a speaker, but the guide's parts list does not. It is needed for step 4.
+
 ## Decisions
 
 - **Length:** about 2 minutes. Agreed. The current estimate is 2:05 with the full script.

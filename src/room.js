@@ -33,12 +33,13 @@ export async function createRoom(renderer) {
 
   const names = ['modern_coffee_table_01', 'modern_wooden_cabinet', 'modern_arm_chair_01', 'potted_plant_02', 'potted_plant_04', 'pachira_aquatica_01',
     'fern_02', 'ceramic_vase_01', 'ceramic_vase_02', 'modern_ceiling_lamp_01', 'brass_vase_03', 'wicker_basket_01'];
-  const [tile, sofaMat, rugMat, wall, walnut, sky, ...rest] = await Promise.all([
+  const [tile, sofaMat, rugMat, wall, walnut, oak, sky, ...rest] = await Promise.all([
     surface('tile'),
     surface('caban', { color: 0xc9c1b5, normalScale: new THREE.Vector2(1.6, 1.6) }, true),
     surface('curly_teddy_natural', { color: 0xcfc6b8, normalScale: new THREE.Vector2(1.5, 1.5) }, true),
     surface('white_plaster_02', { color: 0xf0ebe2, normalScale: new THREE.Vector2(0.16, 0.16), roughness: 1 }, true),
     surface('walnut_veneer', { color: 0xb9b2aa }),
+    surface('oak_veneer_01', { color: 0xf0dcc0 }),
     new HDRLoader().loadAsync('hdri/sky.hdr'),
     ...['glass', 'stone', 'white'].map((n) => tl.loadAsync(`textures/facade_${n}.jpg`)),
     ...names.map(model),
@@ -274,7 +275,7 @@ export async function createRoom(renderer) {
   add(dome, std({ color: 0xb08d57, metalness: 1, roughness: 0.32, side: THREE.DoubleSide }), 2.42, 1.76, 1.8);
   add(new THREE.SphereGeometry(0.055, 24, 16), glow(9, 0xffcf98), 2.42, 1.8, 1.8).castShadow = false;
 
-  const mirror = createMirror(walnut, R.zBack);
+  const mirror = createMirror(oak, black, std({ color: 0x06080c, roughness: 0.08 }));
   scene.add(mirror.group);
 
   // ---- The sun is the only live light
@@ -306,7 +307,7 @@ export async function createRoom(renderer) {
     const on = tile.userData.reflection.uReflOn;
     on.value = 0;
     mirror.glass.visible = false;
-    if (camera.position.z > R.zBack) mirror.reflection.render(renderer, scene, camera, w, h);
+    if (camera.position.clone().sub(mirror.centre).dot(mirror.normal) > 0) mirror.reflection.render(renderer, scene, camera, w, h);
     floor.visible = false;
     floorReflection.render(renderer, scene, camera, Math.ceil(w / 2), Math.ceil(h / 2));
     floor.visible = true; mirror.glass.visible = true;
