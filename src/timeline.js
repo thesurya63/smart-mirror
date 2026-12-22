@@ -1,12 +1,10 @@
-// The only clock. Turns the script (and, later, real voice clip lengths) into scene and line times.
+// The only clock. Turns the script and the real length of each voice clip into scene and line times.
 import script from './script.json';
+import voice from './voice.json';
 
 const GAP = 0.5; // pause after each line, seconds
-const WORDS_PER_SECOND = 2.5;
-const estimate = (text) => text.split(/\s+/).length / WORDS_PER_SECOND;
 
-/** clipLengths: optional { "wake-0": seconds, ... } measured from public/voice */
-export function buildTimeline(clipLengths = {}) {
+export function buildTimeline() {
   const scenes = [];
   let t = 0;
   for (const s of script.scenes) {
@@ -14,7 +12,7 @@ export function buildTimeline(clipLengths = {}) {
     t += s.lead;
     const lines = s.lines.map(([speaker, text], i) => {
       const id = `${s.id}-${i}`;
-      const line = { id, speaker, text, start: t, end: t + (clipLengths[id] ?? estimate(text)) };
+      const line = { id, speaker, text, start: t, end: t + voice[id].length };
       t = line.end + GAP;
       return line;
     });

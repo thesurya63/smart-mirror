@@ -11,6 +11,7 @@ import { createMacScreen } from './mac.js';
 import { createScreen } from './screen.js';
 import { createInside } from './inside.js';
 import { createOverlay } from './overlay.js';
+import { createAudio } from './audio.js';
 import { createPerson } from './person.js';
 import { exportForBake } from './baked.js';
 
@@ -49,7 +50,8 @@ composer.addPass(ao);
 composer.addPass(new UnrealBloomPass(new THREE.Vector2(16, 16), 0.1, 0.5, 1.6));
 composer.addPass(new OutputPass());
 
-let t = 0, playing = false, last = 0;
+let t = 0, playing = false, soundClock;
+const audio = createAudio(timeline);
 
 function resize() {
   const w = innerWidth, h = innerHeight, a = 16 / 9;
@@ -86,18 +88,17 @@ function update(time) {
 }
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
-function setPlaying(on) {
+async function setPlaying(on) {
   if (on && t >= timeline.duration) t = 0;
-  playing = on; last = performance.now();
+  if (on) { $('start').disabled = true; await audio.load(); soundClock = audio.play(t); } else audio.stop();
+  playing = on;
   $('toggle').textContent = on ? 'Pause' : 'Play';
   $('start').hidden = true;
   if (on) requestAnimationFrame(frame);
 }
-function frame(now) {
+function frame() {
   if (!playing) return;
-  const next = t + Math.max(0, now - last) / 1000;
-  last = now;
-  update(next);
+  update(Math.max(0, soundClock())); // the picture follows the sound
   if (t >= timeline.duration) setPlaying(false); else requestAnimationFrame(frame);
 }
 
@@ -110,7 +111,7 @@ if (!capture) {
   $('start').textContent = 'Play film'; $('start').disabled = false;
   $('start').onclick = () => setPlaying(true);
   $('toggle').onclick = () => setPlaying(!playing);
-  $('seek').oninput = (e) => update(+e.target.value);
+  $('seek').oninput = (e) => { update(+e.target.value); if (playing) soundClock = audio.play(t); };
   addEventListener('keydown', (e) => { if (e.code === 'Space' && e.target.tagName !== 'BUTTON') { e.preventDefault(); setPlaying(!playing); } });
 }
 window.film = { ready: true, cues: timeline.cues, miss: person.miss, typingMiss: person.typingMiss, joint: person.joint, pose: person.update, duration: timeline.duration, scenes: timeline.scenes, seek: update,

@@ -7,6 +7,8 @@ import { smoother } from './smoother.js';
 import { KEYBOARD } from './typing.js';
 import { addTwist } from './twist.js';
 import { rounded } from './shapes.js';
+import { createSpeechFace } from './speech.js';
+import { createAttention } from './attention.js';
 import { rng, smooth } from './util.js';
 
 const DIR = 'models/person/';
@@ -16,11 +18,7 @@ const SPOT = new THREE.Vector3(STAND.x - 0.02, 0, STAND.z + 0.62);
 const SHELF = new THREE.Vector3(-0.72, 0, -2.13), SHELF_FACING = Math.PI - 0.3; // turned a little towards the mirror
 const SEAT = new THREE.Vector3(DESK.seat[0], 0, DESK.seat[1] - 0.02);
 const CLOTH = new THREE.Vector3(-0.58, 1.002, -2.66);   // where the cloth lies on the shelf
-const FADE = 0.45;
-
-const VISEMES = ['Sil', 'PP', 'FF', 'TH', 'DD', 'KK', 'CH', 'SS', 'nn', 'RR', 'aa', 'E', 'I', 'O', 'U'];
-const LETTERS = { a: 'aa', e: 'E', i: 'I', o: 'O', u: 'U', y: 'I', p: 'PP', b: 'PP', m: 'PP', f: 'FF', v: 'FF', t: 'DD', d: 'DD', l: 'nn', n: 'nn',
-  k: 'KK', g: 'KK', c: 'KK', q: 'KK', x: 'KK', h: 'E', j: 'CH', s: 'SS', z: 'SS', r: 'RR', w: 'U' };
+const FADE = 0.7;
 
 export async function createPerson(timeline, mirror, typing, aniso) {
   const tl = new THREE.TextureLoader();
@@ -38,6 +36,11 @@ export async function createPerson(timeline, mirror, typing, aniso) {
     // Soft hair edges without sorting problems: multisampled cut-out
     new THREE.MeshStandardMaterial({ map: hair, roughness: 0.6, side: THREE.DoubleSide, alphaTest: 0.35, alphaToCoverage: true }),
   ];
+
+  // Teeth and tongue sit in one corner of the head picture and come out black in the shade of the lips. Lift only them.
+  mats[0].onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    float inMouth = step(vMapUv.x, 0.198) * step(0.59, vMapUv.y); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.62 + vec3(0.075, 0.018, 0.015), inMouth);`)
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n    totalEmissiveRadiance += vec3(0.02, 0.005, 0.004) * inMouth;'); };
 
   const group = new THREE.Group(), rig = gltf.scene;
   const faces = [], skins = [];
@@ -100,33 +103,39 @@ export async function createPerson(timeline, mirror, typing, aniso) {
   const wipeFrom = legs[0].stop - 0.3, wipeTo = legs[1].at - 0.2;
   const nearAngle = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
+  /** Where he is at time t, which way his body faces, and which walking or sitting clips carry him. */
+  function place(t) {
+    if (t >= sit && t < stand) return { position: SEAT.clone(), yaw: Math.PI, clips: [['sitTable', (t - sit) % len('sitTable'), 1]] };
+    const now = legs.findLast((l) => t >= l.at), clips = [];
+    if (now) {
+      const into = t - now.at; let done;
+      if (into < now.t1) { clips.push(['walkStart', into, smooth(into / 0.35)]); done = travelled('walkStart', into); }
+      else if (into < now.t2) { const at = (into - now.t1) % len('walk'); clips.push(['walk', at, 1]); done = travelled('walkStart', Infinity) + Math.floor((into - now.t1) / len('walk')) * stride + travelled('walk', at); }
+      else { const at = Math.min(into - now.t2, len('walkStop') - 1e-4); clips.push(['walkStop', at, 1 - smooth((t - now.stop) / FADE)]); done = now.want - stopRun + travelled('walkStop', at); }
+      const u = THREE.MathUtils.clamp(done / now.want, 0, 1), dir = now.path.getTangentAt(u);
+      const along = now.begin ? nearAngle(now.turnFrom, Math.atan2(dir.x, dir.z), smooth(into / 1.5)) : Math.atan2(dir.x, dir.z);
+      return { position: now.path.getPointAt(u), yaw: nearAngle(along, now.turnTo, smooth((u - 0.6) / 0.4)), clips, leg: now };
+    }
+    let done = walkDistance;
+    if (t < slowAt) {
+      const into = Math.max(0, t - enterAt), n = Math.floor(into / len('walk')), at = into - n * len('walk');
+      clips.push(['walk', at, 1]); done = n * stride + travelled('walk', at);
+    } else if (t < stopAt + FADE) {
+      const at = Math.min(t - slowAt, len('walkStop') - 1e-4);
+      clips.push(['walkStop', at, 1 - smooth((t - stopAt) / FADE)]); done = STRIDES * stride + travelled('walkStop', at);
+    }
+    const u = THREE.MathUtils.clamp((total - walkDistance + done) / total, 0, 1), dir = route.getTangentAt(u);
+    return { position: route.getPointAt(u), yaw: nearAngle(Math.atan2(dir.x, dir.z), facingMirror, smooth((u - 0.7) / 0.3)), clips };
+  }
+
   // ---- How much he is talking or listening at time t
   const during = (who, t) => lines.reduce((w, l) => l.speaker !== who ? w :
     Math.max(w, smooth((t - l.start + 0.15) / FADE) * (1 - smooth((t - l.end) / FADE))), 0);
 
-  const r = rng(24), blinks = [];
-  for (let b = 1.2; b < timeline.duration; b += 2 + r() * 3.6) blinks.push(b);
-  const shape = {};
-  const face = (t) => {
-    for (const k in shape) shape[k] = 0;
-    const add = (k, v) => { shape[k] = Math.max(shape[k] ?? 0, v); };
-    const blink = blinks.reduce((m, b) => Math.max(m, 1 - Math.abs(t - b) / 0.09), 0);
-    add('BlinkLeft', blink); add('BlinkRight', blink);
-    const line = lines.find((l) => l.speaker === 'person' && t >= l.start && t < l.end);
-    if (line) {
-      // Until the voice is recorded, mouth shapes follow the spelling of the words.
-      const chars = line.text.toLowerCase().replace(/[^a-z ]/g, ''), at = (t - line.start) / (line.end - line.start) * chars.length;
-      for (let i = Math.floor(at) - 1; i <= at + 1; i++) {
-        const v = LETTERS[chars[i]], w = 1 - Math.abs(at - i - 0.5) / 1.4;
-        if (v && w > 0) add(v, w * 0.5);
-      }
-    }
-    const warm = 0.12 + 0.16 * during('mirror', t);
-    add('SmileLeft', warm); add('SmileRight', warm);
-  };
+  const shape = {}, attention = createAttention(timeline), speechFace = createSpeechFace(timeline, attention, during);
   const slots = faces.map((o) => Object.entries(o.morphTargetDictionary).map(([name, i]) => {
     const v = name.match(/^AA_VI_(\d+)/);
-    return [i, v ? VISEMES[+v[1]] : name.replace(/^AK_\d+_(Eye|Mouth)?/, '')];
+    return [i, v ? speechFace.VISEMES[+v[1]] : name.replace(/^AK_\d+_(Eye|Mouth)?/, '')];
   }));
 
   // ---- Touching the screen: the right arm is solved so the fingertip lands on the button
@@ -238,17 +247,46 @@ export async function createPerson(timeline, mirror, typing, aniso) {
   }
 
   // ---- Where he looks: head and neck share the turn, within what is comfortable
+  const macScreen = new V(...DESK.screen), keysAt = new V(...DESK.keys);
   const face0 = new V(0, 0, 1).applyQuaternion(head.getWorldQuaternion(new Q()).invert());
-  function lookAt(target, k) {
-    if (k <= 0) return;
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  /** Turns the head to a direction in the room (yaw, pitch), keeping a little of the clip's own movement. */
+  function lookAlong([yawTo, pitchTo], k) {
     group.updateMatrixWorld(true);
-    const f = face0.clone().applyQuaternion(head.getWorldQuaternion(new Q())), d = target.clone().sub(at(head).add(new V(0, 0.08, 0))).normalize(), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-    const body = group.rotation.y, now = wrap(Math.atan2(f.x, f.z) - body), aimAt = THREE.MathUtils.clamp(wrap(Math.atan2(d.x, d.z) - body), -1.1, 1.1);
-    const yaw = (aimAt - now) * k, pitch = (THREE.MathUtils.clamp(Math.asin(d.y), -0.6, 0.35) - Math.asin(f.y)) * k;
-    for (const [b, share] of [[neck, 0.25], [head, 0.75]]) { // the shoulders hang from the neck, so arms are placed after this
+    const f = face0.clone().applyQuaternion(head.getWorldQuaternion(new Q())), now = Math.atan2(f.x, f.z);
+    const yaw = wrap(yawTo - now) * k, pitch = (pitchTo - Math.asin(f.y)) * k;
+    for (const [b, share] of [[neck, 0.3], [head, 0.7]]) { // the shoulders hang from the neck, so arms are placed after this
       turnWorld(b, new Q().setFromAxisAngle(new V(0, 1, 0), yaw * share));
-      const g = body + now + yaw; turnWorld(b, new Q().setFromAxisAngle(new V(-Math.cos(g), 0, Math.sin(g)), pitch * share));
+      const g = now + yaw; turnWorld(b, new Q().setFromAxisAngle(new V(-Math.cos(g), 0, Math.sin(g)), pitch * share));
     }
+  }
+  /** What he would look at if nobody spoke: the way he walks, the cloth, or the Mac and its keys. */
+  function task(t) {
+    const p = place(t);
+    if (t >= sit && t < stand) return macScreen.clone().lerp(keysAt, 0.3 * smooth(Math.sin(t * 0.7) * 2.2 - 0.9));
+    const ahead = place(t + 0.35), away = new V(Math.sin(ahead.yaw), 0, Math.cos(ahead.yaw)).multiplyScalar(3).add(p.position).setY(1.25);
+    if (p.leg === legs[0] || p.leg === legs[1]) { const near = CLOTH.clone(), k = smooth((t - legs[0].stop + 1.3) / 1.1) * (1 - smooth((t - wipeTo + 0.3) / 1)); return away.lerp(near, k); }
+    return away.lerp(mirror.centre, p.leg === legs[2] ? smooth((t - stand) / 1) : smooth((t - slowAt + 0.4) / 1.2));
+  }
+  // His head follows one smooth line through the whole film. It is worked out once, then blurred over time, so it can never snap.
+  const STEP = 1 / 30, track = [];
+  for (let i = 0; i * STEP <= timeline.duration; i++) {
+    const t = i * STEP, p = place(t), seated = t >= sit && t < stand, lean = wiping(t), g = p.yaw;
+    const eye = p.position.clone().add(new V(Math.sin(g), 0, Math.cos(g)).multiplyScalar(seated ? 0.1 : 0.06 + 0.2 * lean)).setY(seated ? 1.24 : 1.66 - 0.05 * lean);
+    const way = (q) => { const d = q.clone().sub(eye).normalize(); return [wrap(Math.atan2(d.x, d.z) - g), Math.asin(d.y)]; };
+    const a = way(task(t)), b = way(mirror.centre), k = attention.head(t);
+    const yaw = 1.4 * Math.tanh((a[0] + (b[0] - a[0]) * k) / 1.4);          // eases into the end of a comfortable turn
+    track.push([yaw, THREE.MathUtils.clamp(a[1] + (b[1] - a[1]) * k, -0.55, 0.3)]);
+  }
+  const soft = track.map((_, i) => { // blurred, but never across the two camera cuts where he changes place
+    const t = i * STEP, part = (x) => (x >= sit) + (x >= stand), sum = [0, 0]; let n = 0;
+    for (let j = Math.max(0, i - 15); j <= Math.min(track.length - 1, i + 15); j++) { if (part(j * STEP) !== part(t)) continue; const w = Math.exp(-(((j - i) * STEP) ** 2) / (2 * 0.15 ** 2)); n += w; sum[0] += w * track[j][0]; sum[1] += w * track[j][1]; }
+    return [sum[0] / n, sum[1] / n];
+  });
+  function headAt(t) {
+    const x = Math.max(0, t / STEP), i = Math.min(Math.floor(x), soft.length - 2), part = (y) => (y >= sit) + (y >= stand);
+    const near = [i, i + 1].filter((n) => part(n * STEP) === part(t)).map((n) => soft[n]), [a, b = a] = near;
+    return [a[0] + (b[0] - a[0]) * (x - i), a[1] + (b[1] - a[1]) * (x - i)];
   }
   // Eyes finish the turn the head leaves over, and make the small quick jumps real eyes make
   const eyeForward = eyes.map((e) => new V(0, 0, 1).applyQuaternion(e.getWorldQuaternion(new Q()).invert())), jumps = [];
@@ -259,14 +297,12 @@ export async function createPerson(timeline, mirror, typing, aniso) {
     const f = face0.clone().applyQuaternion(head.getWorldQuaternion(new Q())).normalize();
     eyes.forEach((e, n) => {
       const d = target.clone().sub(at(e)).normalize(); d.x += a[1] + (b[1] - a[1]) * k; d.y += a[2] + (b[2] - a[2]) * k; d.normalize();
-      const off = f.angleTo(d); if (off > 0.42) d.copy(f.clone().lerp(d, 0.42 / off).normalize());
+      const off = f.angleTo(d); const most = 0.4 * Math.tanh(off / 0.4); if (off > 1e-4) d.copy(f.clone().lerp(d, most / off).normalize());
       const parent = e.parent.getWorldQuaternion(new Q()).invert(), world = e.getWorldQuaternion(new Q());
       world.premultiply(new Q().setFromUnitVectors(eyeForward[n].clone().applyQuaternion(world), d));
       e.quaternion.copy(parent.multiply(world));
     });
   }
-  const macScreen = new V(...DESK.screen), keysAt = new V(...DESK.keys);
-
   function reach(t) {
     const go = smooth((t - touch + 1.25) / 1.25) * (1 - smooth((t - touch - 2.6) / 1));
     if (go <= 0) return;
@@ -300,32 +336,9 @@ export async function createPerson(timeline, mirror, typing, aniso) {
     if (!group.visible) return;
     const w = { idle: 0, talk: 0, listen: 0, walk: 0, walkStart: 0, walkStop: 0, sitTable: 0 };
     placeCloth(t);
-    const seated = t >= sit && t < stand, now = legs.findLast((l) => t >= l.at);
-    if (seated) {
-      group.position.copy(SEAT); group.rotation.y = Math.PI;
-      acts.sitTable.time = (t - sit) % len('sitTable'); w.sitTable = 1;
-    } else if (now) {
-      const into = t - now.at; let done;
-      if (into < now.t1) { acts.walkStart.time = into; w.walkStart = smooth(into / 0.2); done = travelled('walkStart', into); }
-      else if (into < now.t2) { const at = (into - now.t1) % len('walk'); acts.walk.time = at; w.walk = 1; done = travelled('walkStart', Infinity) + Math.floor((into - now.t1) / len('walk')) * stride + travelled('walk', at); }
-      else { const at = Math.min(into - now.t2, len('walkStop') - 1e-4); acts.walkStop.time = at; w.walkStop = 1 - smooth((t - now.stop) / FADE); done = now.want - stopRun + travelled('walkStop', at); }
-      const u = THREE.MathUtils.clamp(done / now.want, 0, 1), dir = now.path.getTangentAt(u);
-      now.path.getPointAt(u, group.position);
-      const along = now.begin ? nearAngle(now.turnFrom, Math.atan2(dir.x, dir.z), smooth(into / 1.15)) : Math.atan2(dir.x, dir.z);
-      group.rotation.y = nearAngle(along, now.turnTo, smooth((u - 0.75) / 0.25));
-    } else {
-      let done = walkDistance;
-      if (t < slowAt) {
-        const into = t - enterAt, n = Math.floor(into / len('walk')), at = into - n * len('walk');
-        acts.walk.time = at; w.walk = 1; done = n * stride + travelled('walk', at);
-      } else if (t < stopAt + FADE) {
-        const at = Math.min(t - slowAt, len('walkStop') - 1e-4);
-        acts.walkStop.time = at; w.walkStop = 1 - smooth((t - stopAt) / FADE); done = STRIDES * stride + travelled('walkStop', at);
-      }
-      const u = THREE.MathUtils.clamp((total - walkDistance + done) / total, 0, 1), dir = route.getTangentAt(u);
-      route.getPointAt(u, group.position);
-      group.rotation.y = nearAngle(Math.atan2(dir.x, dir.z), facingMirror, smooth((u - 0.8) / 0.2));
-    }
+    const seated = t >= sit && t < stand, spot = place(t), now = spot.leg;
+    group.position.copy(spot.position); group.rotation.y = spot.yaw;
+    for (const [n, time, weight] of spot.clips) { acts[n].time = time; w[n] = weight; }
     const still = 1 - w.walk - w.walkStart - w.walkStop - w.sitTable, busy = wiping(t), talk = during('person', t), listen = during('mirror', t) * (1 - talk);
     if (still > 0) {
       w.talk = still * talk * (1 - busy); w.listen = still * listen * (1 - busy); w.idle = Math.max(0, still - w.talk - w.listen);
@@ -336,31 +349,23 @@ export async function createPerson(timeline, mirror, typing, aniso) {
     posed.forEach((b, i) => kept[i].copy(b.quaternion));
     group.updateMatrixWorld(true);
 
-    let looking = mirror.centre;
-    if (seated) {
-      const glance = Math.max(talk, 0.25 * listen);
-      looking = macScreen.clone().lerp(keysAt, 0.35 * smooth(Math.sin(t * 1.3) * 3 - 1.5)).lerp(mirror.centre, glance);
-      lookAt(looking, 0.95);
-      type(t);
-    } else if (now) {
-      const hang = arms.L.upper.getWorldQuaternion(new Q());
-      if (busy > 0) lean(0.24 * busy, busy * (0.22 - 1.1 * (cloth.position.x - CLOTH.x)));
-      const walkLook = 0.8 * (now === legs[1] ? 0.7 * smooth((t - now.at - 0.6) / 0.6) : 1) * (1 - smooth((t - now.stop) / 0.8)) * smooth((t - now.at) / 0.5);
-      const work = smooth(busy / 0.6), glance = Math.max(talk, 0.75 * smooth(Math.sin(t * 0.8 + 1) * 3) * listen);
-      if (walkLook + work > 0) looking = mirror.centre.clone().lerp(cloth.position, work / (work + walkLook) * (1 - glance * work));
-      if (walkLook + work > 0) lookAt(looking, Math.max(walkLook, 0.95 * work));
-      if (busy > 0) { // the free arm keeps hanging down while the back leans
-        const p = arms.L.upper.parent.getWorldQuaternion(new Q()).invert();
-        arms.L.upper.quaternion.slerp(p.multiply(hang), 0.8 * busy); arms.L.upper.updateMatrixWorld(true);
-        dust(t);
-      }
+    const [turn, tilt] = headAt(t), sway = Math.sin(t * 0.9) * 0.012 + Math.sin(t * 0.53 + 2) * 0.014, nod = speechFace.nod(t);
+    const hang = arms.L.upper.getWorldQuaternion(new Q());
+    // The back joins in the turn, as it does when a real person looks round
+    lean(0.24 * busy, (seated ? 0.14 : 0.34) * turn + busy * (0.22 - 1.1 * (cloth.position.x - CLOTH.x)));
+    lookAlong([group.rotation.y + turn + sway, tilt + nod], 0.88);
+    if (seated) type(t);
+    else if (busy > 0) { // the free arm keeps hanging down while the back leans
+      const p = arms.L.upper.parent.getWorldQuaternion(new Q()).invert();
+      arms.L.upper.quaternion.slerp(p.multiply(hang), 0.8 * busy); arms.L.upper.updateMatrixWorld(true);
+      dust(t);
     }
 
-    gaze(looking, t);
+    gaze(task(t).lerp(mirror.centre, attention.eyes(t)), t);
     reach(t);
     twist();
 
-    face(t);
+    speechFace.update(t, shape);
     faces.forEach((o, i) => { for (const [k, name] of slots[i]) o.morphTargetInfluences[k] = shape[name] ?? 0; });
   }
   /** For checks: where a joint is now, in metres. */
