@@ -13,7 +13,38 @@ const closeEye = new V(1.92, 1.58, -0.58), closeLook = new V(1.06, 1.4, -2.24);
 // For the touch, slide round to his right so his face, hand and the screen share the shot.
 const touchEye = new V(1.98, 1.56, -1.3), touchLook = new V(0.98, 1.45, -1.98);
 
+/** Cuts while he moves about: [from this moment, eye, look, lens, where the eye drifts to]. */
+function shots(timeline) {
+  const L = Object.fromEntries(timeline.scenes.flatMap((s) => s.lines).map((l) => [l.id, l])), { sit, stand } = timeline.cues, on = (id) => L[id].start - 0.25;
+  const face = [[1.32, 1.3, -2.72], [2.02, 1.14, -2.02], 40, [1.38, 1.3, -2.66]], insert = [[1.3, 1.5, -1.25], [0.96, 1.41, -2.3], 34, [1.24, 1.49, -1.36]];
+  return [
+    [L['wake-1'].end + 0.15, [1.75, 1.5, -0.35], [0.12, 1.2, -2.4], 42, [1.55, 1.5, -0.55]],   // he walks to the shelf
+    [L['briefing-1'].start + 1.9, [-1.72, 1.52, -2.36], [-0.5, 1.4, -2.2], 42, [-1.64, 1.52, -2.36]], // dusting, from the side
+    [on('briefing-2'), [0.74, 1.54, -1.8], [-0.6, 1.45, -2.2], 42, [0.68, 1.54, -1.82]],         // the mirror's view of him
+    [on('briefing-3'), ...insert],
+    [on('briefing-4'), [0.5, 1.52, -1.92], [-0.6, 1.5, -2.16], 36, [0.42, 1.52, -1.94]],         // closer
+    [on('briefing-5'), [0.2, 1.5, 0.7], [0.45, 1.15, -2.2], 46, [0.45, 1.5, 0.6]],               // over to the desk
+    [sit, ...face],
+    [on('briefing-7'), [2.72, 1.58, -1.1], [1.62, 1.12, -2.75], 44, [2.62, 1.56, -1.2]],         // both screens
+    [on('email-1'), ...face],
+    [on('email-2'), [2.3, 1.32, -2.2], [2.04, 1.0, -2.8], 52, [2.26, 1.29, -2.26]],              // the draft on the Mac
+    [on('email-3'), ...face],
+    [on('email-4'), ...insert],
+    [stand, [0.05, 1.55, -0.7], [1.25, 1.33, -2.0], 44, [0.12, 1.55, -0.8]],                     // back to the mirror
+    [on('how-1'), null],
+  ];
+}
+let list;
+
 export function updateCamera(camera, timeline, t, mirror) {
+  list ??= shots(timeline);
+  const i = list.findLastIndex((s) => t >= s[0]);
+  if (i >= 0 && list[i][1]) {
+    const [from, a, look, fov, b] = list[i];
+    camera.position.set(...a).lerp(new V(...b), (t - from) / (list[i + 1][0] - from));
+    camera.fov = fov; camera.lookAt(...look); camera.updateProjectionMatrix();
+    return;
+  }
   const opening = timeline.scene('opening'), greeting = timeline.scene('wake').lines[0], { touch, dive, surface } = timeline.cues;
   const k = smooth(t / opening.end), close = smooth((t - greeting.start) / 4.5);
   const target = look.getPoint(k).lerp(closeLook, close);

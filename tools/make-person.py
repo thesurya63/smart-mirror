@@ -14,6 +14,7 @@ CLIPS = {   # name: (file, last frame to keep)
     'talk': ('static/m_gestic_talk_neutral_01', None), 'talkRelaxed': ('static/m_gestic_talk_relaxed_01', None),
     'listen': ('static/m_gestic_listen_neutral_01', None),
     'walk': ('xy/m_walk_neutral', None), 'walkStart': ('xy/m_walk_start', None), 'walkStop': ('xy/m_walk_stop', None),
+    'sitTable': ('static/m_sit_table_idle_neutral_01', None),
     'turnLeftWalk': ('xyz/m_turn_left_180_to_walk', None), 'turnRightWalk': ('xyz/m_turn_right_180_to_walk', None),
 }
 os.makedirs(OUT, exist_ok=True)

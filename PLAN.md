@@ -137,7 +137,7 @@ Stop after each step for review.
 - **"Mirror":** a plain 22 inch monitor in a wooden frame on a free-standing wooden stand. There is no mirror glass, by the owner's choice; he still calls it "the mirror". This replaces the two-way glass in BRIEF.md.
 - **Mirror details:** oak with walnut trim and corner splines, brass corner plates, dial, feet and picture line, speaker holes, a light line that follows the voices, a hidden glow at the back, and a small shelf.
 - **Mac desk** (`src/desk.js`, `src/mac.js`): right of the mirror, with a Mac Pro, 27 inch display, keyboard, trackpad, lamp, mug and chair. The Mac shows Claude connected to the mirror, following the same conversation. The mirror says "Runs on Claude".
-- **Next (owner's request):** he does things while he talks, such as tidying the shelf and working at the Mac, instead of only standing at the mirror.
+- **He works while he talks** (`src/person.js`, cuts in `src/camera.js`): greets the mirror, dusts the shelf with a cloth while asking about his day, types at the Mac for the weather and email, then walks back to the mirror to touch it. Sitting down and standing up happen on camera cuts. His head turns to whoever or whatever he is attending to.
 - **Screen:** an AI assistant in the style of a smart home display, drawn in `src/screen.js`. Asleep, it shows time, date, weather and today at a glance. When he speaks it wakes, shows "Listening" and his words, then answers with a page for each topic. Time and weather stay in the top bar.
 
 | Part | Size | Source |

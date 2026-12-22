@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { block, metres, rounded } from './shapes.js';
 
-export const DESK = { x0: 1.5, x1: 2.88, z0: -3.07, z1: -2.42, top: 0.74, screen: [2.06, 1.12, -2.84] };
+export const DESK = { x0: 1.5, x1: 2.88, z0: -3.07, z1: -2.42, top: 0.74, screen: [2.06, 1.12, -2.84], keys: [2.02, 0.752, -2.59], seat: [2.02, -2.03] };
 
 /** Drilled aluminium front of the tower: overlapping round hollows in a staggered grid. */
 function lattice() {
@@ -83,6 +83,6 @@ export function createDesk({ walnut, black, brass, std }, picture, { chair, lamp
   add(new THREE.CylinderGeometry(0.0038, 0.0038, 0.135, 16).rotateX(Math.PI / 2), brass, x1 - 0.17, top + 0.018, z1 - 0.12).rotation.y = 0.35;
   lamp.position.set(x0 + 0.17, top, z0 + 0.2); g.add(lamp);
   plant.position.set(sx + 0.36, top, z0 + 0.13); plant.scale.setScalar(0.8); g.add(plant);
-  chair.position.set(2.2, 0, -2.02); chair.rotation.y = Math.PI - 0.35; g.add(chair);
+  chair.position.set(DESK.seat[0], 0, DESK.seat[1]); chair.rotation.y = Math.PI; g.add(chair);
   return g;
 }

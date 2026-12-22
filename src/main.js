@@ -30,7 +30,7 @@ const screen = await createScreen(timeline, renderer.capabilities.getMaxAnisotro
 const mac = createMacScreen(timeline, renderer.capabilities.getMaxAnisotropy());
 const { scene: room, baked, updateReflections, mirror, materials } = await createRoom(renderer, screen.texture, mac.texture);
 const person = await createPerson(timeline, mirror, renderer.capabilities.getMaxAnisotropy());
-room.add(person.group);
+room.add(person.group, person.cloth);
 const inside = createInside(timeline, screen.texture, materials, room.environment);
 const overlay = createOverlay($('stage'), timeline.cues);
 const isInside = (time) => time >= timeline.cues.dive && time < timeline.cues.surface;
