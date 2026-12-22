@@ -1,20 +1,20 @@
 import * as THREE from 'three';
 import { smooth } from './util.js';
 
-const v = (x, y, z) => new THREE.Vector3(x, y, z);
+const path = (...pts) => new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
 
-// Opening glide: starts by the flowers with the sofa behind, ends facing the mirror wall.
-const eye = new THREE.CatmullRomCurve3([v(0.15, 0.86, 1.95), v(-0.35, 1.05, 1.95), v(-0.55, 1.3, 1.75), v(-0.1, 1.45, 1.35)]);
-const look = new THREE.CatmullRomCurve3([v(1.75, 0.56, 0.35), v(1.75, 0.7, -0.5), v(1.25, 1.0, -2.0), v(0.75, 1.18, -3.1)]);
+// Opening glide: over the table and flowers to the skyline, then round past the wardrobe to the mirror.
+const eye = path([2.75, 1.18, 1.95], [2.2, 1.24, 1.95], [1.35, 1.32, 1.9], [0.75, 1.4, 1.55]);
+const look = path([-0.9, 0.62, -0.62], [-1.5, 0.95, -1.2], [-0.6, 1.15, -2.7], [0.55, 1.28, -3.1]);
 
 export function updateCamera(camera, timeline, t) {
   const opening = timeline.scene('opening');
   const k = smooth(t / opening.end);
-  // A breath of extra drift keeps the held shot alive. Later scenes get their own moves in step 5.
+  // Slow drift keeps the held shot alive. Later scenes get their own moves in step 5.
   const drift = Math.max(0, t - opening.end) * 0.002;
   const target = look.getPoint(k);
   camera.position.copy(eye.getPoint(k)).lerp(target, Math.min(drift, 0.15));
-  camera.fov = 42;
+  camera.fov = 40;
   camera.lookAt(target);
   camera.updateProjectionMatrix();
 }

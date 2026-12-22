@@ -5,7 +5,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildTimeline } from './timeline.js';
 import { updateCamera } from './camera.js';
-import { createRoom } from './room.js';
+import { createRoom, SUN } from './room.js';
+import { exportForBake } from './baked.js';
 
 const capture = new URLSearchParams(location.search).has('capture');
 document.body.classList.toggle('capture', capture);
@@ -14,18 +15,19 @@ const $ = (id) => document.getElementById(id);
 const timeline = buildTimeline();
 const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: capture, powerPreference: 'high-performance' });
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.88;
+renderer.toneMappingExposure = 0.95;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 $('stage').append(renderer.domElement);
 
-const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.05, 60);
-const room = await createRoom(renderer);
+const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.05, 1600);
+const { scene: room, baked, updateReflections } = await createRoom(renderer);
+if (!baked) console.warn('Baked light is missing or out of date: run npm run bake');
 
 const target = new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType, samples: 4 });
 const composer = new EffectComposer(renderer, target);
 const ao = new N8AOPass(room, camera, 16, 16); // draws the room and adds soft contact shadows
-Object.assign(ao.configuration, { aoRadius: 0.45, distanceFalloff: 0.6, intensity: 2.6, gammaCorrection: false });
+Object.assign(ao.configuration, { aoRadius: 0.16, distanceFalloff: 0.5, intensity: 1.6, gammaCorrection: false });
 ao.configuration.color = new THREE.Color(0x1c0f06);
 ao.setQualityMode('Medium');
 composer.addPass(ao);
@@ -47,12 +49,17 @@ function resize() {
   camera.aspect = a;
 }
 
+function draw() {
+  const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+  updateReflections(camera, size.x, size.y);
+  composer.render();
+}
 /** Draws the film at time t. Everything visible is a function of t alone. */
 function update(time) {
   const now = timeline.at(time);
   t = now.t;
   updateCamera(camera, timeline, t);
-  composer.render();
+  draw();
   if (!capture) {
     $('seek').value = t;
     $('time').textContent = `${clock(t)} / ${clock(timeline.duration)}`;
@@ -91,5 +98,6 @@ window.film = { ready: true, duration: timeline.duration, scenes: timeline.scene
   /** For checks only: draw the room from any position. */
   view(from, to, fov = 60) {
     camera.position.set(...from); camera.fov = fov; camera.lookAt(...to); camera.updateProjectionMatrix();
-    composer.render();
-  } };
+    draw();
+  },
+  exportForBake: () => ({ ...exportForBake(room), sun: SUN }) };

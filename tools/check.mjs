@@ -36,7 +36,7 @@ try {
     const first = {};
     for (const t of times) { const s = await shot(t, `out/still-${t}.png`); first[t] = s.hash; console.log(`t=${t}s  ${s.ms} ms`); }
     // The half of the room that the mirror reflects
-    await page.evaluate(() => window.film.view([0.9, 1.6, -2.9], [-0.4, 1.0, 2.5], 75));
+    await page.evaluate(() => window.film.view([0.95, 1.6, -2.9], [-0.6, 1.0, 2.5], 75));
     await page.screenshot({ path: 'out/still-reverse.png' });
     const again = await shot(times[0]);
     const same = again.hash === first[times[0]];

@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "check": "node tools/check.mjs"
+    "check": "node tools/check.mjs",
+    "bake": "node tools/bake.mjs"
   },
   "dependencies": {
     "n8ao": "^2.1.2",
