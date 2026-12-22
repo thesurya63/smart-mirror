@@ -9,7 +9,7 @@ const look = path([-0.9, 0.62, -0.62], [-1.5, 0.95, -1.2], [-0.3, 1.2, -2.6], [0
 
 const V = THREE.Vector3;
 // Once they start talking, move in over his right shoulder until the screen is easy to read.
-const closeEye = new V(1.92, 1.58, -0.58), closeLook = new V(0.84, 1.42, -2.24);
+const closeEye = new V(1.92, 1.58, -0.58), closeLook = new V(1.06, 1.4, -2.24);
 // For the touch, slide round to his right so his face, hand and the screen share the shot.
 const touchEye = new V(1.98, 1.56, -1.3), touchLook = new V(0.98, 1.45, -1.98);
 
@@ -20,10 +20,10 @@ export function updateCamera(camera, timeline, t, mirror) {
   // Slow drift keeps the held shot alive. Later scenes get their own moves in step 5.
   const drift = Math.max(0, t < surface ? t - greeting.start - 4.5 : t - surface) * 0.0012;
   camera.position.copy(eye.getPoint(k)).lerp(closeEye, close).lerp(target, Math.min(drift, 0.06));
-  camera.fov = 40 - 11 * close;
+  camera.fov = 40 - 7 * close;
   if (t < surface) {
     const side = smooth((t - touch + 3.4) / 2.6);
-    camera.position.lerp(touchEye, side); target.lerp(touchLook, side); camera.fov += 5 * side;
+    camera.position.lerp(touchEye, side); target.lerp(touchLook, side); camera.fov += side;
     // Dive: straight at the glowing screen until it fills the picture
     const d = smooth((t - dive + 0.9) / 1.1);
     camera.position.lerp(mirror.centre.clone().addScaledVector(mirror.normal, 0.2).add(new V(0.12, 0, 0)), d); target.lerp(mirror.centre, d);

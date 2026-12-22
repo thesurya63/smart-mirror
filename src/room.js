@@ -5,6 +5,7 @@ import { createMirror } from './mirror.js';
 import { createCity } from './city.js';
 import { createReflection } from './reflection.js';
 import { applyBake, bakeTargets, patchMaterial } from './baked.js';
+import { createDesk } from './desk.js';
 import { block, cushion, curtain, metres, rounded, tulips } from './shapes.js';
 import { rng } from './util.js';
 
@@ -14,7 +15,7 @@ const WIN = { z0: -2.5, z1: 2.8, y1: 2.62 };
 const DOOR = { x0: -0.95, x1: 0.05, h: 2.2 };
 export const SUN = { position: [-9, 4.4, 3.4], target: [0, 0.6, 0], color: 0xffcf9c, strength: 8 };
 
-export async function createRoom(renderer, picture) {
+export async function createRoom(renderer, picture, macPicture) {
   const scene = new THREE.Scene();
   const aniso = renderer.capabilities.getMaxAnisotropy();
   const tl = new THREE.TextureLoader(), gltf = new GLTFLoader();
@@ -32,7 +33,7 @@ export async function createRoom(renderer, picture) {
   };
 
   const names = ['modern_coffee_table_01', 'modern_wooden_cabinet', 'modern_arm_chair_01', 'potted_plant_02', 'potted_plant_04', 'pachira_aquatica_01',
-    'fern_02', 'ceramic_vase_01', 'ceramic_vase_02', 'modern_ceiling_lamp_01', 'brass_vase_03', 'wicker_basket_01'];
+    'fern_02', 'ceramic_vase_01', 'ceramic_vase_02', 'modern_ceiling_lamp_01', 'brass_vase_03', 'wicker_basket_01', 'dining_chair_02', 'desk_lamp_arm_01'];
   const [tile, sofaMat, rugMat, wall, walnut, oak, sky, ...rest] = await Promise.all([
     surface('tile'),
     surface('caban', { color: 0xc9c1b5, normalScale: new THREE.Vector2(1.6, 1.6) }, true),
@@ -245,7 +246,7 @@ export async function createRoom(renderer, picture) {
   const tree = new THREE.Group();
   m.pachira_aquatica_01.children.filter((c) => /_d$/.test(c.name)).forEach((c) => { c.position.set(0, 0.0, 0); tree.add(c); });
   const potStone = std({ color: 0xcfc8bc, roughness: 0.85 }), potDark = std({ color: 0x35363a, roughness: 0.7 });
-  pot(2.95, -2.45, 0.23, 0.4, potStone); place(tree, 2.95, 0.36, -2.45, 2.2, 1.0);
+  pot(3.27, -2.02, 0.23, 0.4, potStone); place(tree, 3.27, 0.36, -2.02, 2.2, 1.0);
   const fern = new THREE.Group();
   m.fern_02.children.filter((c) => /_b$/.test(c.name)).forEach((c) => { c.position.set(0, 0, 0); fern.add(c); });
   pot(-2.85, 2.35, 0.21, 0.44, potDark); place(fern, -2.85, 0.41, 2.35, 0.5, 1.05);
@@ -275,7 +276,9 @@ export async function createRoom(renderer, picture) {
   add(dome, std({ color: 0xb08d57, metalness: 1, roughness: 0.32, side: THREE.DoubleSide }), 2.42, 1.76, 1.8);
   add(new THREE.SphereGeometry(0.055, 24, 16), glow(9, 0xffcf98), 2.42, 1.8, 1.8).castShadow = false;
 
-  const mirror = createMirror(oak, black, std({ color: 0x06080c, roughness: 0.08 }), picture);
+  scene.add(createDesk({ walnut, black, brass, std }, macPicture, { chair: m.dining_chair_02, lamp: m.desk_lamp_arm_01, plant: m.potted_plant_04.clone() }));
+  const parts = { wood: oak, black, brass, dark: walnut, lens: std({ color: 0x06080c, roughness: 0.08 }) };
+  const mirror = createMirror(parts, picture);
   scene.add(mirror.group);
 
   // ---- The sun is the only live light
@@ -313,7 +316,7 @@ export async function createRoom(renderer, picture) {
     floor.visible = true; mirror.glass.visible = true;
     on.value = 1;
   };
-  return { scene, baked, updateReflections, mirror, materials: { wood: oak, black } };
+  return { scene, baked, updateReflections, mirror, materials: parts };
 }
 
 /** A calm abstract print. */

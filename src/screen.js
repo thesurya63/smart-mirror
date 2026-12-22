@@ -9,6 +9,8 @@ const BLUE = '#5cc8ff', MINT = '#6ff0c8', SUNNY = '#ffc94d', VIOLET = '#9b8cff';
 const START_MINUTE = 7 * 60 + 42;            // the film opens at 7:42 in the morning
 const DATE = 'Tuesday, 22 December';
 
+export const clock = (t) => { const m = Math.floor(START_MINUTE + t / 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
+
 export async function createScreen(timeline, aniso) {
   await Promise.all([['Light', 300], ['Regular', 400], ['Medium', 500], ['SemiBold', 600]].map(async ([n, weight]) => {
     document.fonts.add(await new FontFace('Screen', `url(fonts/Inter-${n}.otf)`, { weight }).load());
@@ -60,7 +62,6 @@ export async function createScreen(timeline, aniso) {
     x.restore();
   };
 
-  const clock = (t) => { const m = Math.floor(START_MINUTE + t / 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
 
   // ---- Pages. Each appears as the assistant starts the line it belongs to; k runs 0 to 1 as it arrives.
   const PLAN = [['10:00 AM', 'Team call', BLUE], ['3:00 PM', 'Client demo', VIOLET], ['6:00 PM', 'Gym', MINT], ['8:00 PM', 'Dinner with family', SUNNY]];
@@ -110,7 +111,7 @@ export async function createScreen(timeline, aniso) {
       text('Sent', 1010, 282, 62, { weight: 600 });
       x.save(); x.translate(0, 80); row(0, 1, ...PLAN[0]); row(1, k, '4:00 PM', 'Client demo', VIOLET, 'Moved from 3'); x.restore();
     },
-    'how-1': (t, k) => { step(0, k, 'You speak', 'I listen', BLUE); step(1, k, 'AI thinks', 'finds the answer', VIOLET); step(2, k, 'I show it', 'and say it', MINT); },
+    'how-1': (t, k) => { step(0, k, 'You speak', 'I listen', BLUE); step(1, k, 'Claude thinks', 'finds the answer', VIOLET); step(2, k, 'I show it', 'and say it', MINT); },
     'how-3': (t) => {
       for (let i = 0; i < 3; i++) { const p = (t * 0.6 + i / 3) % 1; x.strokeStyle = `rgba(92,200,255,${(1 - p) * 0.8})`; x.lineWidth = 8; x.beginPath(); x.arc(1340, 450, 60 + p * 170, 0, TAU); x.stroke(); }
       x.fillStyle = BLUE; x.beginPath(); x.arc(1340, 450, 54, 0, TAU); x.fill(); text('Touch here', 1340, 760, 56, { weight: 600, align: 'center' });
@@ -121,7 +122,7 @@ export async function createScreen(timeline, aniso) {
     'inside-1': (t, k) => { title('Your day'); PLAN.forEach((p, i) => row(i, k, p[0] === '3:00 PM' ? '4:00 PM' : p[0], p[1], p[2])); },
     'inside-2': fact('Camera and mic', 'They let me see and hear you'),
     'inside-3': fact('Raspberry Pi', 'The computer that runs my program'),
-    'inside-4': fact('The AI', 'Reads your calendar, mail and health data, then answers'),
+    'inside-4': fact('Claude', 'The AI model. It reads your calendar, mail and health data, then answers'),
     'inside-5': fact('Speaker', 'My voice'),
     'goodbye-1': today,
   };
@@ -159,6 +160,7 @@ export async function createScreen(timeline, aniso) {
     x.restore();
   }
 
+  const state = { speak: 0, hear: 0, idle: 1 };
   function update(t) {
     const bg = x.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#0b1730'); bg.addColorStop(0.55, '#0d2140'); bg.addColorStop(1, '#1b1c44');
     x.globalAlpha = 1; x.fillStyle = bg; x.fillRect(0, 0, W, H);
@@ -203,8 +205,10 @@ export async function createScreen(timeline, aniso) {
       g.addColorStop(0, c + '00'); g.addColorStop(m, c); g.addColorStop(1, c + '00');
       x.globalAlpha = on * (0.7 + 0.3 * wobble(t)); x.fillStyle = g; x.fillRect(0, H - 18, W, 18); x.globalAlpha = 1;
     }
+    text('Runs on Claude', 1820, 1030, 30, { color: DIM, align: 'right' });
+    Object.assign(state, { speak: speak * (0.55 + 0.45 * wobble(t)), hear: hear * (0.55 + 0.45 * wobble(t)), idle: 1 - Math.max(speak, hear) });
     texture.needsUpdate = true;
   }
   update(0);
-  return { texture, canvas, update };
+  return { texture, canvas, update, state };
 }

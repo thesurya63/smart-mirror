@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { metres, rounded } from './shapes.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createReflection } from './reflection.js';
 
 // Sizes in metres. Planks, lip and monitor follow the owner's build guide. The owner chose a plain monitor
@@ -18,7 +19,7 @@ export const STAND = { x: 0.95, z: -2.3, centre: 1.42, tilt: THREE.MathUtils.deg
 export const TOUCH = [1340 / 1920, 450 / 1080];
 
 /** The smart "mirror": a monitor in a wooden box, on a free-standing wooden easel. */
-export function createMirror(wood, black, lens, picture) {
+export function createMirror({ wood, black, lens, brass, dark }, picture) {
   const root = new THREE.Group();            // on the floor
   const front = new THREE.Group();           // everything that leans back
   root.position.set(STAND.x, 0, STAND.z);
@@ -32,17 +33,39 @@ export function createMirror(wood, black, lens, picture) {
     return m;
   };
   // Grain runs along the longest side of each piece
-  const timber = (w, h, d, x, y, z, parent, r = 0.002) => mesh(metres(rounded(w, h, d, r, { step: 0.03 }), 0.5, w > h), wood, x, y, z, parent);
+  const timber = (w, h, d, x, y, z, parent, r = 0.002, mat = wood) => mesh(metres(rounded(w, h, d, r, { step: 0.03 }), 0.5, w > h), mat, x, y, z, parent);
 
   // ---- Box. Its back rests on the legs at z = 0; the front face is at z = 0.09.
   const [iw, ih] = BUILD.inside, [depth, t] = BUILD.plank, y = STAND.centre;
   const ow = iw + 2 * t, oh = ih + 2 * t;
   timber(ow, t, depth, 0, y + ih / 2 + t / 2, depth / 2); timber(ow, t, depth, 0, y - ih / 2 - t / 2, depth / 2);
   timber(t, ih, depth, -iw / 2 - t / 2, y, depth / 2); timber(t, ih, depth, iw / 2 + t / 2, y, depth / 2);
+  // Walnut splines across each corner, like handmade joinery
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const z of [0.02, 0.045, 0.07])
+    mesh(new THREE.BoxGeometry(0.017, 0.017, 0.0034), dark, sx * (ow / 2 - 0.0082), y + sy * (oh / 2 - 0.0082), z);
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) { // slim brass corner plates, each with a screw
+    const L = new THREE.Shape(), k = 0.05, b = 0.0125; [[0, 0], [k, 0], [k, b], [b, b], [b, k], [0, k]].forEach(([p, q], i) => L[i ? 'lineTo' : 'moveTo'](p, q)); L.closePath();
+    const g = new THREE.ExtrudeGeometry(L, { depth: 0.0012, bevelEnabled: true, bevelSize: 0.0006, bevelThickness: 0.0005, bevelSegments: 2 });
+    const plate = mesh(g, brass, sx * (ow / 2 - 0.0022), y + sy * (oh / 2 - 0.0022), depth - 0.0002); plate.rotation.z = sx > 0 ? (sy > 0 ? Math.PI : Math.PI / 2) : (sy > 0 ? -Math.PI / 2 : 0);
+    mesh(new THREE.CylinderGeometry(0.0028, 0.0028, 0.001, 20).rotateX(Math.PI / 2), black, sx * (ow / 2 - 0.0085), y + sy * (oh / 2 - 0.0085), depth + 0.0018);
+  }
+  // Brass dial on the side, and a row of fine speaker holes under the screen
+  const dial = mesh(new THREE.CylinderGeometry(0.0135, 0.0135, 0.012, 48), brass, ow / 2 + 0.006, y - 0.09, 0.05); dial.rotation.z = Math.PI / 2;
+  const holes = []; for (let i = 0; i < 40; i++) for (const r of [-1, 1]) { const h = new THREE.CircleGeometry(0.0011, 10); h.translate((i - 19.5) * 0.0042 + r * 0.00105, r * 0.0021, 0); holes.push(h); }
+  mesh(mergeGeometries(holes), black, 0, y - oh / 2 + t / 2, depth + 0.0004);
+  // Warm light hidden round the back edge
+  const halo = new THREE.MeshStandardMaterial({ color: 0, emissive: 0xffbf80, emissiveIntensity: 5 });
+  for (const s of [-1, 1]) {
+    mesh(new THREE.BoxGeometry(ow - 0.02, 0.005, 0.004), halo, 0, y + s * (oh / 2 - 0.006), -0.002).castShadow = false;
+    mesh(new THREE.BoxGeometry(0.005, oh - 0.02, 0.004), halo, s * (ow / 2 - 0.006), y, -0.002).castShadow = false;
+  }
+
   part = 'lip';
   const lip = BUILD.lip, lz = depth - 0.004;
-  timber(iw, lip, 0.008, 0, y + ih / 2 - lip / 2, lz, front, 0.0015); timber(iw, lip, 0.008, 0, y - ih / 2 + lip / 2, lz, front, 0.0015);
-  timber(lip, ih - 2 * lip, 0.008, -iw / 2 + lip / 2, y, lz, front, 0.0015); timber(lip, ih - 2 * lip, 0.008, iw / 2 - lip / 2, y, lz, front, 0.0015);
+  timber(iw, lip, 0.008, 0, y + ih / 2 - lip / 2, lz, front, 0.0015, dark); timber(iw, lip, 0.008, 0, y - ih / 2 + lip / 2, lz, front, 0.0015, dark);
+  timber(lip, ih - 2 * lip, 0.008, -iw / 2 + lip / 2, y, lz, front, 0.0015, dark); timber(lip, ih - 2 * lip, 0.008, iw / 2 - lip / 2, y, lz, front, 0.0015, dark);
+  const [vw, vh] = [iw - 2 * lip, ih - 2 * lip]; // fine brass line round the picture
+  for (const s of [-1, 1]) { mesh(new THREE.BoxGeometry(vw + 0.005, 0.0025, 0.0012), brass, 0, y + s * (vh / 2 + 0.00125), depth + 0.0002); mesh(new THREE.BoxGeometry(0.0025, vh, 0.0012), brass, s * (vw / 2 + 0.00125), y, depth + 0.0002); }
   const glassZ = depth - 0.0082;
 
   // ---- The monitor, held by two wooden bars
@@ -71,9 +94,24 @@ export function createMirror(wood, black, lens, picture) {
   const legH = top - 0.05;
   for (const s of [-1, 1]) timber(0.042, legH, 0.028, s * STAND.legs, legH / 2 + 0.002, -0.0145, front, 0.004);
   const ledgeY = y - oh / 2 - 0.011;
-  timber(0.52, 0.022, 0.125, 0, ledgeY, 0.0345, front, 0.004);
+  timber(0.52, 0.022, 0.125, 0, ledgeY, 0.0345, front, 0.004, dark);
   timber(2 * STAND.legs - 0.042, 0.042, 0.022, 0, 0.34, -0.0145, front, 0.003);
   timber(2 * STAND.legs - 0.042, 0.042, 0.022, 0, legH - 0.06, -0.0145, front, 0.003);
+  // Brass feet, knobs and a small shelf with books and a bowl
+  for (const s of [-1, 1]) {
+    mesh(rounded(0.0445, 0.055, 0.0305, 0.003, { step: 0.02 }), brass, s * STAND.legs, 0.029, -0.0145);
+    const knob = mesh(new THREE.CylinderGeometry(0.0115, 0.0125, 0.014, 40), brass, s * STAND.legs, ledgeY - 0.045, 0.0065); knob.rotation.x = Math.PI / 2;
+    mesh(new THREE.CylinderGeometry(0.0065, 0.0065, 0.003, 24), brass, s * 0.1, legH - 0.06, -0.0275).rotation.x = Math.PI / 2;
+  }
+  timber(0.45, 0.016, 0.19, 0, 0.37, -0.1, front, 0.004, dark);
+  mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.43, 16), brass, 0, 0.405, -0.012).rotation.z = Math.PI / 2;
+  const cover = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.65 });
+  [[0x31444d, 0.19, 0.026], [0xd8cdb9, 0.18, 0.02], [0xb4593f, 0.165, 0.023]].reduce((h, [c, w, th], i) => { mesh(rounded(w, th, 0.13, 0.003, { step: 0.03 }), cover(c), -0.1 + i * 0.004, h + th / 2, -0.105).rotation.y = i * 0.06; return h + th; }, 0.378);
+  mesh(new THREE.LatheGeometry([[0, 0], [0.025, 0], [0.05, 0.028], [0.058, 0.055], [0.055, 0.056], [0.046, 0.03], [0.02, 0.007], [0, 0.006]].map((p) => new THREE.Vector2(...p)), 56), cover(0xe8e1d4), 0.11, 0.378, -0.1);
+  // A line of light on the ledge that follows the conversation
+  const voice = mesh(new THREE.BoxGeometry(0.3, 0.003, 0.0012), new THREE.MeshBasicMaterial({ color: 0x000000 }), 0, ledgeY, 0.0975);
+  voice.castShadow = false; voice.userData.bake = false;
+  const speakLight = ({ speak, hear, idle }) => voice.material.color.setRGB(0.25 * idle + 0.5 * speak + 0.45 * hear, 0.3 * idle + 2.2 * speak + 3 * hear, 0.4 * idle + 4 * speak + 1.7 * hear);
   const hinge = new THREE.Vector3(0, legH - 0.06, -0.034).applyEuler(front.rotation);
   const strut = (a, b, w, d) => {
     const g = new THREE.Group(), v = b.clone().sub(a);
@@ -106,5 +144,5 @@ export function createMirror(wood, black, lens, picture) {
   glass.userData.bake = false; glass.userData.part = 'monitor';
   front.add(glass);
   const touch = new THREE.Vector3((TOUCH[0] - 0.5) * BUILD.screen[0], y + (0.5 - TOUCH[1]) * BUILD.screen[1], glassZ).applyMatrix4(front.matrixWorld);
-  return { group: root, front, glass, reflection, centre, normal, touch };
+  return { speakLight, group: root, front, glass, reflection, centre, normal, touch };
 }

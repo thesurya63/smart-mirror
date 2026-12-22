@@ -6,6 +6,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildTimeline } from './timeline.js';
 import { updateCamera } from './camera.js';
 import { createRoom, SUN } from './room.js';
+import { createMacScreen } from './mac.js';
 import { createScreen } from './screen.js';
 import { createInside } from './inside.js';
 import { createOverlay } from './overlay.js';
@@ -26,7 +27,8 @@ $('stage').append(renderer.domElement);
 
 const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.05, 1600);
 const screen = await createScreen(timeline, renderer.capabilities.getMaxAnisotropy());
-const { scene: room, baked, updateReflections, mirror, materials } = await createRoom(renderer, screen.texture);
+const mac = createMacScreen(timeline, renderer.capabilities.getMaxAnisotropy());
+const { scene: room, baked, updateReflections, mirror, materials } = await createRoom(renderer, screen.texture, mac.texture);
 const person = await createPerson(timeline, mirror, renderer.capabilities.getMaxAnisotropy());
 room.add(person.group);
 const inside = createInside(timeline, screen.texture, materials, room.environment);
@@ -67,7 +69,8 @@ function update(time) {
   const now = timeline.at(time);
   t = now.t;
   person.update(t);
-  screen.update(t);
+  screen.update(t); mac.update(t);
+  mirror.speakLight(screen.state); inside.speakLight(screen.state);
   if (isInside(t)) inside.update(t, camera); else updateCamera(camera, timeline, t, mirror);
   camera.updateMatrixWorld();
   if (isInside(t)) inside.scene.updateMatrixWorld();

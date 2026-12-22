@@ -74,6 +74,7 @@ src/
   person.js      character, walk path, touch
   mirror.js      monitor, wooden frame, stand
   inside.js      the studio where the mirror comes apart; pi.js is the computer model
+  desk.js        the Mac desk; mac.js draws the Mac's screen
   overlay.js     part names and the flash between room and inside view
   screen.js      the assistant and every page on the screen
   person.js      the young man: walk, stand, talk, listen
@@ -134,6 +135,9 @@ Stop after each step for review.
 - **Room:** a modern apartment on about the 15th floor. Glass wall with a city view, large porcelain tiles, walnut wardrobe, pendant, strip and spot lighting, real-looking plants.
 - **Look:** realistic, not cartoon-like. Bounced light is calculated in Blender and stored in `public/bake/light.bin`. Rerun `npm run bake` after moving or changing anything in the room.
 - **"Mirror":** a plain 22 inch monitor in a wooden frame on a free-standing wooden stand. There is no mirror glass, by the owner's choice; he still calls it "the mirror". This replaces the two-way glass in BRIEF.md.
+- **Mirror details:** oak with walnut trim and corner splines, brass corner plates, dial, feet and picture line, speaker holes, a light line that follows the voices, a hidden glow at the back, and a small shelf.
+- **Mac desk** (`src/desk.js`, `src/mac.js`): right of the mirror, with a Mac Pro, 27 inch display, keyboard, trackpad, lamp, mug and chair. The Mac shows Claude connected to the mirror, following the same conversation. The mirror says "Runs on Claude".
+- **Next (owner's request):** he does things while he talks, such as tidying the shelf and working at the Mac, instead of only standing at the mirror.
 - **Screen:** an AI assistant in the style of a smart home display, drawn in `src/screen.js`. Asleep, it shows time, date, weather and today at a glance. When he speaks it wakes, shows "Listening" and his words, then answers with a page for each topic. Time and weather stay in the top bar.
 
 | Part | Size | Source |

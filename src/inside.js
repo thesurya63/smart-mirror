@@ -7,7 +7,7 @@ import { smooth } from './util.js';
 
 const V = THREE.Vector3, lerp = THREE.MathUtils.lerp;
 
-export function createInside(timeline, picture, { wood, black }, environment) {
+export function createInside(timeline, picture, materials, environment) {
   const scene = new THREE.Scene(), BACK = 0x2c3f63;
   scene.environment = environment; scene.environmentIntensity = 0.75;
   scene.background = new THREE.Color(BACK); scene.fog = new THREE.Fog(BACK, 3.2, 8);
@@ -23,7 +23,7 @@ export function createInside(timeline, picture, { wood, black }, environment) {
   lamp(0xfff0dc, 2.6, [1.8, 3.6, 2.6], true); lamp(0xffe9cf, 2.1, [1.2, 2.6, -3]); lamp(0x7fb4ff, 1.6, [-3, 1.8, -0.6]);
 
   // A second copy of the same mirror, with plain studio materials
-  const device = createMirror(wood.clone(), black.clone(), std({ color: 0x06080c, roughness: 0.05 }), picture);
+  const device = createMirror(Object.fromEntries(Object.entries(materials).map(([k, m]) => [k, m.clone()])), picture);
   device.group.position.set(0, 0, 0); scene.add(device.group);
   const front = device.front, y = STAND.centre, [, ih] = BUILD.inside;
   const pieces = {};
@@ -159,9 +159,9 @@ export function createInside(timeline, picture, { wood, black }, environment) {
     { when: span(2, 0.1), at: from('webcam', 2, 0.004, 0.004, 0.004), to: [190, -170], title: 'Camera', note: 'sees you' },
     { when: span(2, 0.8), at: from('webcam', 2, -0.0235, 0, 0.002), to: [-170, 150], title: 'Microphone', note: 'hears you', left: true },
     { when: span(3, 0.5), at: () => front.localToWorld(pi.ports.chip.clone().applyEuler(pi.group.rotation).add(pi.group.position)), to: [190, -270], title: 'Raspberry Pi 4', note: 'runs my program' },
-    { when: span(4, 0.3), at: () => orb.position.clone().add(new V(0, 0.055, 0)), to: [150, -90], title: 'The AI', note: 'reads, then answers' },
+    { when: span(4, 0.3), at: () => orb.position.clone().add(new V(0, 0.055, 0)), to: [150, -90], title: 'Claude', note: 'the AI model' },
     { when: [L[5].start + 0.5, L[5].start + 2.3], at: from('box', 0, 0.12, 0.009, 0), to: [-170, -110], title: 'Wooden frame', note: 'holds it together', left: true },
     { when: [L[5].start + 2.7, L[5].end + 0.3], at: () => front.localToWorld(speaker.position.clone().add(new V(-0.03, 0.021, -0.015))), to: [190, -130], title: 'Speaker', note: 'my voice' },
   ];
-  return { scene, update, labels, pieces };
+  return { scene, update, labels, speakLight: device.speakLight };
 }

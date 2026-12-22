@@ -24,7 +24,7 @@
     ] },
     { "id": "how", "lead": 0, "tail": 2, "lines": [
       ["person", "How do you do all this?"],
-      ["mirror", "I listen to you, an AI works out what you need, and I show it here."],
+      ["mirror", "I listen to you, Claude works out what you need, and I show it here."],
       ["person", "Can I see what's inside you?"],
       ["mirror", "Of course. Touch the screen."]
     ] },
@@ -33,7 +33,7 @@
       ["mirror", "My screen shows your time, weather and plans."],
       ["mirror", "These let me see and hear you."],
       ["mirror", "This computer runs my program."],
-      ["mirror", "The AI reads your calendar, mail and health data, then answers."],
+      ["mirror", "Claude reads your calendar, mail and health data, then answers."],
       ["mirror", "The wooden frame holds it together, and this speaker is my voice."]
     ] },
     { "id": "goodbye", "lead": 1.5, "tail": 5, "lines": [
