@@ -9,7 +9,7 @@ This builds on `BRIEF.md`. The story, script and look stay as written there. Whe
 | 1 | The script needs about 101 seconds of speech and pauses (218 words at 150 words a minute, half a second between lines). With the silent opening, touch, transition and exit, that does not fit 1:45. "How it works" is worst: about 15 seconds of lines in a 7-second slot. | Film becomes about **2:05**. No lines are cut. |
 | 2 | Fixed times drift as soon as real voices replace stand-ins. | Scene lengths are calculated from the real length of each voice clip. |
 | 3 | The brief wants both a fixed film and a mirror you can tap. | A tap jumps to the inside view on the timeline, and the close button jumps back. There is still only one clock. |
-| 4 | From behind the shoulder, the person's face shows only in the reflection. | The character needs a decent face, and reflection quality is checked in step 2, before the person is added. |
+| 4 | From behind the shoulder, the person's face is hidden. | Mix in front and side shots when he speaks (step 5). |
 | 5 | The demo moves from 3 to 4 during the film. | The calendar card visibly changes, and every later shot shows 4. |
 | 6 | "AI" is narrated but is not in the parts list. The frame and speaker share one line but are separate parts. | AI becomes a glowing node, not a physical part. The frame and speaker light up together. |
 | 7 | Browsers block sound until the viewer clicks. | The page opens on a "Play film" button. |
@@ -72,7 +72,9 @@ src/
   camera.js      camera positions per scene
   room.js        furniture, lights, window
   person.js      character, walk path, touch
-  mirror.js      frame, reflection
+  mirror.js      monitor, wooden frame, stand
+  screen.js      the assistant and every page on the screen
+  person.js      the young man: walk, stand, talk, listen
   mirror-ui.js   cards, email and greeting drawn on the mirror
   explode.js     black scene, parts, labels, light trails
   subtitles.js   current line on screen
@@ -97,9 +99,9 @@ The project lives at the top of this repo, not in a `smart-mirror-film` subfolde
 ### Technical choices
 
 - **Three.js 0.187 with Vite 8, using WebGL.** The cloud browser has no WebGPU. Contact shadows come from `n8ao`, whose companion package does not support 0.188 yet.
-- **Mirror:** Three.js `Reflector` for the reflection, with a transparent, glowing text layer just in front. Text is drawn on a high-resolution canvas so it stays sharp in close-ups.
+- **Screen:** a 1920 x 1080 canvas redrawn from film time, shown on the monitor with a faint reflection of the room.
 - **Look:** warm sun through the window, soft shadows, environment lighting, filmic tone mapping and light bloom. Heavier effects only if export time allows.
-- **Touch:** the arm is posed in code to reach an exact point on the glass, since the placeholder has no touch animation.
+- **Touch:** the arm is posed in code to reach an exact point on the screen, since the library has no touch movement.
 - **Subtitles and labels:** ordinary HTML over the 3D view, sized to stay readable on a phone.
 - **Export:** 1920x1080 at 24 frames a second, about 3,000 frames.
 
@@ -110,8 +112,8 @@ Stop after each step for review.
 | Step | Build | Done when |
 | --- | --- | --- |
 | 1 | Project, clock with play/pause/seek, room, light, opening glide | Room looks warm, no console errors, same `t` gives the same picture, export time re-measured |
-| 2 | Mirror, reflection, all cards, calendar change | Text is sharp in the closest shot and the room reflects correctly |
-| 3 | Person walks in, stands, touches, leaves | Feet do not slide and the hand meets the glass |
+| 2 | Monitor, assistant, all pages, calendar change | Text is readable in the closest shot |
+| 3 | Person walks in, stands, touches, leaves | Feet do not slide and the hand meets the screen |
 | 4 | Black inside view, labels, trails, tap and close | Room never visible, labels readable at phone size |
 | 5 | Voices, timing from clips, cameras, subtitles, music, effects | Whole film plays with sound and subtitles in time |
 | 6 | Polish, credits, export | 1080p MP4 plays start to end with sound in sync |
@@ -129,19 +131,17 @@ Stop after each step for review.
 
 - **Room:** a modern apartment on about the 15th floor. Glass wall with a city view, large porcelain tiles, walnut wardrobe, pendant, strip and spot lighting, real-looking plants.
 - **Look:** realistic, not cartoon-like. Bounced light is calculated in Blender and stored in `public/bake/light.bin`. Rerun `npm run bake` after moving or changing anything in the room.
-- **Mirror:** built to the owner's build guide and free-standing, not on the wall.
+- **"Mirror":** a plain 22 inch monitor in a wooden frame on a free-standing wooden stand. There is no mirror glass, by the owner's choice; he still calls it "the mirror". This replaces the two-way glass in BRIEF.md.
+- **Screen:** an AI assistant in the style of a smart home display, drawn in `src/screen.js`. Asleep, it shows time, date, weather and today at a glance. When he speaks it wakes, shows "Listening" and his words, then answers with a page for each topic. Time and weather stay in the top bar.
 
 | Part | Size | Source |
 | --- | --- | --- |
-| Mirror sheet, landscape | 60 x 40 cm, 3 mm two-way acrylic | Build guide |
-| Visible glass, after the 1 cm lip | 58 x 38 cm | Build guide |
-| Box, inside and outside | 60.2 x 40.2 cm and about 64 x 44 cm | Build guide |
-| Side planks | 9 cm wide, 1.8 cm thick | Build guide |
-| Monitor | 22 inch, landscape, held by two wooden bars | Build guide |
-| Webcam | On top of the frame, outside the mirror | Build guide |
-| Wooden stand | Glass centre at 1.42 m, leaning back 5 degrees, back leg 60 cm behind | Chosen for the film: the guide gives no stand sizes |
-
-The guide's parts list has no speaker, so the owner agreed to add a small one: about 10 x 4 x 4 cm, in the gap under the monitor.
+| Monitor | 22 inch, landscape, about 50 x 29 cm, held by two wooden bars | Build guide |
+| Side planks and front lip | 9 cm wide, 1.8 cm thick; 1 cm lip | Build guide |
+| Box, outside | About 54 x 33 cm | Fitted to the monitor. The guide's 64 x 44 cm was for the mirror sheet |
+| Webcam | On top of the frame | Build guide |
+| Speaker | About 10 x 4 x 3 cm, behind the monitor | Agreed with the owner; not in the guide |
+| Wooden stand | Screen centre at 1.42 m, leaning back 5 degrees, back leg 60 cm behind | Chosen for the film: the guide gives no stand sizes |
 
 ## Decisions
 
@@ -152,8 +152,8 @@ The guide's parts list has no speaker, so the owner agreed to add a small one: a
 ## Progress
 
 - [x] Step 1: project, clock, room, light, opening glide
-- [ ] Step 2: mirror and cards
-- [ ] Step 3: person
+- [x] Step 2: monitor, assistant and pages
+- [ ] Step 3: person (walks in, talks and listens; still to do: touching the screen and leaving)
 - [ ] Step 4: inside view
 - [ ] Step 5: voices, cameras, subtitles, sound
 - [ ] Step 6: polish and export

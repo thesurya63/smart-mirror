@@ -26,11 +26,11 @@
       ["person", "How do you do all this?"],
       ["mirror", "I listen to you, an AI works out what you need, and I show it here."],
       ["person", "Can I see what's inside you?"],
-      ["mirror", "Of course. Touch the glass."]
+      ["mirror", "Of course. Touch the screen."]
     ] },
     { "id": "inside", "lead": 2.5, "tail": 0.5, "lines": [
-      ["mirror", "This is two-way glass. It reflects you and lets my screen shine through."],
-      ["mirror", "Behind it, a screen shows your day."],
+      ["mirror", "I am an ordinary monitor in a wooden frame, on a wooden stand."],
+      ["mirror", "My screen shows your time, weather and plans."],
       ["mirror", "These let me see and hear you."],
       ["mirror", "This computer runs my program."],
       ["mirror", "The AI reads your calendar, mail and health data, then answers."],

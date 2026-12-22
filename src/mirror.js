@@ -2,20 +2,20 @@ import * as THREE from 'three';
 import { metres, rounded } from './shapes.js';
 import { createReflection } from './reflection.js';
 
-// Sizes in metres, from the owner's build guide (22 to 24 inch monitor, landscape).
+// Sizes in metres. Planks, lip and monitor follow the owner's build guide. The owner chose a plain monitor
+// with no mirror sheet, so the box is fitted round the monitor instead of round a 60 x 40 cm sheet.
 export const BUILD = {
-  sheet: [0.60, 0.40],      // two-way acrylic mirror
-  sheetThick: 0.003,
-  inside: [0.602, 0.402],   // inside of the box
-  plank: [0.09, 0.018],     // sides: 9 cm wide, 1.8 cm thick, so about 64 x 44 cm outside
-  lip: 0.01,                // front lip holding the sheet, leaving 58 x 38 cm showing
-  monitor: [0.50, 0.29],    // 22 inch casing, a little larger than its 49 x 27 cm screen
+  screen: [0.48, 0.27],     // 22 inch, 16:9
+  monitor: [0.50, 0.29],    // its casing
+  inside: [0.504, 0.294],   // inside of the box
+  plank: [0.09, 0.018],     // sides: 9 cm wide, 1.8 cm thick, so about 54 x 33 cm outside
+  lip: 0.01,                // front lip hides the monitor's edge
 };
-// The guide gives no stand sizes. These put the middle of the glass at 1.42 m, for someone standing.
+// The guide gives no stand sizes. These put the middle of the screen at 1.42 m, for someone standing.
 export const STAND = { x: 0.95, z: -2.3, centre: 1.42, tilt: THREE.MathUtils.degToRad(5), legs: 0.23, back: 0.6 };
 
-/** The smart mirror in its wooden box, on a free-standing wooden easel. */
-export function createMirror(wood, black, lens) {
+/** The smart "mirror": a monitor in a wooden box, on a free-standing wooden easel. */
+export function createMirror(wood, black, lens, picture) {
   const root = new THREE.Group();            // on the floor
   const front = new THREE.Group();           // everything that leans back
   root.position.set(STAND.x, 0, STAND.z);
@@ -35,18 +35,18 @@ export function createMirror(wood, black, lens) {
   const ow = iw + 2 * t, oh = ih + 2 * t;
   timber(ow, t, depth, 0, y + ih / 2 + t / 2, depth / 2); timber(ow, t, depth, 0, y - ih / 2 - t / 2, depth / 2);
   timber(t, ih, depth, -iw / 2 - t / 2, y, depth / 2); timber(t, ih, depth, iw / 2 + t / 2, y, depth / 2);
-  const lip = BUILD.lip + (iw - BUILD.sheet[0]) / 2, lz = depth - 0.004;
+  const lip = BUILD.lip, lz = depth - 0.004;
   timber(iw, lip, 0.008, 0, y + ih / 2 - lip / 2, lz, front, 0.0015); timber(iw, lip, 0.008, 0, y - ih / 2 + lip / 2, lz, front, 0.0015);
   timber(lip, ih - 2 * lip, 0.008, -iw / 2 + lip / 2, y, lz, front, 0.0015); timber(lip, ih - 2 * lip, 0.008, iw / 2 - lip / 2, y, lz, front, 0.0015);
-  const glassZ = depth - 0.0085;
+  const glassZ = depth - 0.0082;
 
-  // ---- Behind the glass: monitor, held by two wooden bars
-  mesh(rounded(...BUILD.monitor, 0.045, 0.006, { step: 0.06 }), black, 0, y, glassZ - 0.004 - 0.0225);
+  // ---- The monitor, held by two wooden bars
+  mesh(rounded(...BUILD.monitor, 0.045, 0.006, { step: 0.06 }), black, 0, y, glassZ - 0.0008 - 0.0225);
   for (const x of [-0.15, 0.15]) timber(0.03, ih, 0.018, x, y, 0.016);
 
-  // Small speaker in the 5 cm gap under the monitor, firing down through the air holes. It is hidden inside
-  // the box, so it takes no baked light; the inside view (step 4) shows it properly.
-  const speaker = mesh(rounded(0.1, 0.042, 0.042, 0.006, { step: 0.03 }), new THREE.MeshStandardMaterial({ color: 0x18191b, roughness: 0.6 }), -0.05, y - ih / 2 + 0.024, 0.05);
+  // Small speaker behind the monitor, firing down through the air holes. It is hidden inside the box,
+  // so it takes no baked light; the inside view (step 4) shows it properly.
+  const speaker = mesh(rounded(0.1, 0.042, 0.03, 0.006, { step: 0.03 }), new THREE.MeshStandardMaterial({ color: 0x18191b, roughness: 0.6 }), 0, y - ih / 2 + 0.024, 0.016);
   speaker.name = 'speaker'; speaker.userData.bake = false;
 
   // ---- Webcam on top of the frame, outside the mirror
@@ -61,7 +61,7 @@ export function createMirror(wood, black, lens) {
   const legH = top - 0.05;
   for (const s of [-1, 1]) timber(0.042, legH, 0.028, s * STAND.legs, legH / 2 + 0.002, -0.0145, front, 0.004);
   const ledgeY = y - oh / 2 - 0.011;
-  timber(0.56, 0.022, 0.125, 0, ledgeY, 0.0345, front, 0.004);
+  timber(0.52, 0.022, 0.125, 0, ledgeY, 0.0345, front, 0.004);
   timber(2 * STAND.legs - 0.042, 0.042, 0.022, 0, 0.34, -0.0145, front, 0.003);
   timber(2 * STAND.legs - 0.042, 0.042, 0.022, 0, legH - 0.06, -0.0145, front, 0.003);
   const hinge = new THREE.Vector3(0, legH - 0.06, -0.034).applyEuler(front.rotation);
@@ -78,20 +78,19 @@ export function createMirror(wood, black, lens) {
   strut(new THREE.Vector3(0, railY, -STAND.back + k * (hinge.z + STAND.back)), new THREE.Vector3(0, 0.34 * Math.cos(STAND.tilt), -0.34 * Math.sin(STAND.tilt) - 0.02), 0.03, 0.018);
 
   // ---- Power cable: out of the notch, down the back leg, along the floor to the wall
-  const notch = new THREE.Vector3(0.1, y - 0.18, 0.004).applyEuler(front.rotation);
+  const notch = new THREE.Vector3(0.1, y - 0.13, 0.004).applyEuler(front.rotation);
   const cable = new THREE.CatmullRomCurve3([notch.toArray(), [0.085, y - 0.27, notch.z - 0.045], [0.05, 1.0, -0.3], [0.03, 0.8, -0.37], [0.03, 0.2, -0.54], [0.06, 0.006, -0.64], [0.2, 0.004, -0.7], [0.32, 0.004, -0.79]].map((p) => new THREE.Vector3(...p)));
   mesh(new THREE.TubeGeometry(cable, 80, 0.0032, 8), black, 0, 0, 0, root);
 
-  // ---- The mirror sheet
+  // ---- The screen: a bright picture under glass with a faint reflection of the room
   root.updateMatrixWorld(true);
   const centre = new THREE.Vector3(0, y, glassZ).applyMatrix4(front.matrixWorld);
   const normal = new THREE.Vector3(0, 0, 1).transformDirection(front.matrixWorld);
   const reflection = createReflection(centre, normal);
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(...BUILD.sheet), new THREE.ShaderMaterial({
-    uniforms: { map: { value: reflection.target.texture }, m: { value: reflection.matrix } },
-    vertexShader: 'uniform mat4 m; varying vec4 p; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); p = m * w; gl_Position = projectionMatrix * viewMatrix * w; }',
-    // Two-way mirror reflects a little less than a normal one and is slightly cool
-    fragmentShader: 'uniform sampler2D map; varying vec4 p; void main(){ gl_FragColor = vec4(texture2DProj(map, p).rgb * vec3(0.74, 0.77, 0.78), 1.0); }',
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(...BUILD.screen), new THREE.ShaderMaterial({
+    uniforms: { map: { value: reflection.target.texture }, m: { value: reflection.matrix }, picture: { value: picture } },
+    vertexShader: 'uniform mat4 m; varying vec4 p; varying vec2 vUv; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); p = m * w; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: 'uniform sampler2D map, picture; varying vec4 p; varying vec2 vUv; void main(){ vec3 room = min(texture2DProj(map, p).rgb, vec3(4.0)); gl_FragColor = vec4(texture2D(picture, vUv).rgb * 1.7 + room * 0.025, 1.0); }',
   }));
   glass.position.set(0, y, glassZ);
   glass.userData.bake = false;

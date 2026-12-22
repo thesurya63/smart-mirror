@@ -6,6 +6,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildTimeline } from './timeline.js';
 import { updateCamera } from './camera.js';
 import { createRoom, SUN } from './room.js';
+import { createScreen } from './screen.js';
 import { createPerson } from './person.js';
 import { exportForBake } from './baked.js';
 
@@ -22,7 +23,8 @@ renderer.shadowMap.type = THREE.PCFShadowMap;
 $('stage').append(renderer.domElement);
 
 const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.05, 1600);
-const { scene: room, baked, updateReflections } = await createRoom(renderer);
+const screen = await createScreen(timeline, renderer.capabilities.getMaxAnisotropy());
+const { scene: room, baked, updateReflections } = await createRoom(renderer, screen.texture);
 const person = await createPerson(timeline, renderer.capabilities.getMaxAnisotropy());
 room.add(person.group);
 if (!baked) console.warn('Baked light is missing or out of date: run npm run bake');
@@ -58,6 +60,7 @@ function update(time) {
   const now = timeline.at(time);
   t = now.t;
   person.update(t);
+  screen.update(t);
   updateCamera(camera, timeline, t);
   draw();
   if (!capture) {

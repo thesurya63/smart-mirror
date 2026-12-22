@@ -14,7 +14,7 @@ const WIN = { z0: -2.5, z1: 2.8, y1: 2.62 };
 const DOOR = { x0: -0.95, x1: 0.05, h: 2.2 };
 export const SUN = { position: [-9, 4.4, 3.4], target: [0, 0.6, 0], color: 0xffcf9c, strength: 8 };
 
-export async function createRoom(renderer) {
+export async function createRoom(renderer, picture) {
   const scene = new THREE.Scene();
   const aniso = renderer.capabilities.getMaxAnisotropy();
   const tl = new THREE.TextureLoader(), gltf = new GLTFLoader();
@@ -275,7 +275,7 @@ export async function createRoom(renderer) {
   add(dome, std({ color: 0xb08d57, metalness: 1, roughness: 0.32, side: THREE.DoubleSide }), 2.42, 1.76, 1.8);
   add(new THREE.SphereGeometry(0.055, 24, 16), glow(9, 0xffcf98), 2.42, 1.8, 1.8).castShadow = false;
 
-  const mirror = createMirror(oak, black, std({ color: 0x06080c, roughness: 0.08 }));
+  const mirror = createMirror(oak, black, std({ color: 0x06080c, roughness: 0.08 }), picture);
   scene.add(mirror.group);
 
   // ---- The sun is the only live light

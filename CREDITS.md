@@ -13,3 +13,7 @@ Software: Three.js (MIT), n8ao (CC0), postprocessing (Zlib), Vite (MIT). Blender
 ## Person
 
 Male_Adult_10 and his movements are from the [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox), copyright (c) 2020 Microsoft, MIT licence. The full notice is in `public/models/person/LICENSE.md`. Converted with `tools/make-person.py`.
+
+## Screen font
+
+[Inter](https://github.com/rsms/inter) by The Inter Project Authors, SIL Open Font License 1.1 (`public/fonts/OFL.txt`).
