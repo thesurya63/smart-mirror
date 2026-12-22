@@ -147,7 +147,7 @@ The guide's parts list has no speaker, so the owner agreed to add a small one: a
 
 - **Length:** about 2 minutes. Agreed. The current estimate is 2:05 with the full script.
 - **Voices:** male for the person, female for the mirror. Accents still open; needed by step 5.
-- **Person:** a realistic young man in casual clothes.
+- **Person:** a realistic young man, Male_Adult_10 (red track jacket) from the Microsoft Rocketbox library, MIT licence.
 
 ## Progress
 

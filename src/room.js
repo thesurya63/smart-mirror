@@ -313,7 +313,7 @@ export async function createRoom(renderer) {
     floor.visible = true; mirror.glass.visible = true;
     on.value = 1;
   };
-  return { scene, baked, updateReflections };
+  return { scene, baked, updateReflections, mirror };
 }
 
 /** A calm abstract print. */

@@ -9,3 +9,7 @@ All models, surface textures and lighting images below are from [Poly Haven](htt
 Made for this film in code: the city, floor tiles, building facades, wardrobe, sofa, cushions, tulips, books, clothes, arc lamp, curtains, picture and mirror.
 
 Software: Three.js (MIT), n8ao (CC0), postprocessing (Zlib), Vite (MIT). Blender (GPL) is used only as a tool to calculate lighting.
+
+## Person
+
+Male_Adult_10 and his movements are from the [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox), copyright (c) 2020 Microsoft, MIT licence. The full notice is in `public/models/person/LICENSE.md`. Converted with `tools/make-person.py`.

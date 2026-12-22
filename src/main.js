@@ -6,6 +6,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildTimeline } from './timeline.js';
 import { updateCamera } from './camera.js';
 import { createRoom, SUN } from './room.js';
+import { createPerson } from './person.js';
 import { exportForBake } from './baked.js';
 
 const capture = new URLSearchParams(location.search).has('capture');
@@ -22,6 +23,8 @@ $('stage').append(renderer.domElement);
 
 const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.05, 1600);
 const { scene: room, baked, updateReflections } = await createRoom(renderer);
+const person = await createPerson(timeline, renderer.capabilities.getMaxAnisotropy());
+room.add(person.group);
 if (!baked) console.warn('Baked light is missing or out of date: run npm run bake');
 
 const target = new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType, samples: 4 });
@@ -33,10 +36,6 @@ ao.setQualityMode('Medium');
 composer.addPass(ao);
 composer.addPass(new UnrealBloomPass(new THREE.Vector2(16, 16), 0.1, 0.5, 1.6));
 composer.addPass(new OutputPass());
-
-// Nothing in the room moves the sun, so its shadows are drawn once until there is a person (step 3).
-renderer.shadowMap.autoUpdate = false;
-renderer.shadowMap.needsUpdate = true;
 
 let t = 0, playing = false, last = 0;
 
@@ -58,6 +57,7 @@ function draw() {
 function update(time) {
   const now = timeline.at(time);
   t = now.t;
+  person.update(t);
   updateCamera(camera, timeline, t);
   draw();
   if (!capture) {
