@@ -114,7 +114,7 @@ if (!capture) {
   $('seek').oninput = (e) => { update(+e.target.value); if (playing) soundClock = audio.play(t); };
   addEventListener('keydown', (e) => { if (e.code === 'Space' && e.target.tagName !== 'BUTTON') { e.preventDefault(); setPlaying(!playing); } });
 }
-window.film = { ready: true, strokes: typing.strokes, camera, cues: timeline.cues, miss: person.miss, typingMiss: person.typingMiss, joint: person.joint, pose: person.update, duration: timeline.duration, scenes: timeline.scenes, seek: update,
+window.film = { ready: true, strokes: typing.strokes, camera, cues: timeline.cues, miss: person.miss, dustMiss: person.dustMiss, typingMiss: person.typingMiss, joint: person.joint, pose: person.update, duration: timeline.duration, scenes: timeline.scenes, seek: update,
   /** For checks only: draw the room from any position. */
   view(from, to, fov = 60) {
     camera.position.set(...from); camera.fov = fov; camera.lookAt(...to); camera.updateProjectionMatrix();
