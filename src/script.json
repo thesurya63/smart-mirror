@@ -39,7 +39,7 @@
       ["mirror", "Claude reads your calendar, mail and health data, then answers."],
       ["mirror", "The wooden frame holds it together, and this speaker is my voice."]
     ] },
-    { "id": "goodbye", "lead": 1.5, "tail": 3.5, "lines": [
+    { "id": "goodbye", "lead": 1.5, "tail": 6, "lines": [
       ["person", "Wow, that's brilliant. Alright, I have a demo to win."],
       ["mirror", "Good luck, Chiku. See you tonight."],
       ["person", "Thank you. See you tonight!"]

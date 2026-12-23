@@ -20,6 +20,8 @@ export function createSpeechFace(timeline, attention, during) {
 
   // He reacts to an answer: a smile and lifted brows as it ends, a small nod on his first word
   const reacts = mine.filter((l) => lines[lines.indexOf(l) - 1]?.speaker === 'mirror').map((l) => l.start);
+  // The mirror wishes him luck: a wide smile that stays until he has turned to go
+  const wish = lines.at(-2), glad = (t) => smooth((t - wish.start - 0.5) / 0.9) * (1 - 0.6 * smooth((t - lines.at(-1).end - 1) / 1.5));
   const react = (t) => reacts.reduce((m, s) => Math.max(m, smooth((t - s + 0.45) / 0.5) * (1 - smooth((t - s - 0.7) / 1.1))), 0);
 
   // Blinks now and then, and usually at the start of a turn of the head
@@ -47,8 +49,11 @@ export function createSpeechFace(timeline, attention, during) {
     // Brows lift a little for a question and on the words he stresses
     const ask = mine.reduce((m, l) => l.text.endsWith('?') ? Math.max(m, smooth((t - l.start) / 0.5) * (1 - smooth((t - l.end) / 0.8))) : m, 0);
     shape.BrowInnerUp = 0.05 + 0.2 * ask + 0.14 * stress(t) + 0.22 * react(t);
+    // A real smile reaches the cheeks, eyes and brows. It eases while he forms words.
+    const g = glad(t) * (1 - 0.4 * talk), both = (n, v) => { for (const side of ['Left', 'Right']) shape[n + side] = (shape[n + side] ?? 0) + v * g; };
+    if (g > 0) { both('Smile', 1.75); both('Dimple', 1); both('CheekSquint', 1); both('Squint', 0.8); both('BrowOuterUp', 0.45); shape.BrowInnerUp += 0.32 * g; shape.E = (shape.E ?? 0) + 0.12 * g; }
   }
   const stress = (t) => beats.reduce((m, b) => Math.max(m, Math.exp(-(((t - b) / 0.2) ** 2))), 0);
-  return { VISEMES, update, /** A small dip of the head on stressed words. */ nod: (t) => -0.045 * beats.reduce((m, b) => m + Math.exp(-(((t - b - 0.05) / 0.2) ** 2)), 0) * during('person', t)
+  return { VISEMES, update, /** A small dip of the head on stressed words. */ nod: (t) => 0.1 * glad(t) - 0.045 * beats.reduce((m, b) => m + Math.exp(-(((t - b - 0.05) / 0.2) ** 2)), 0) * during('person', t)
     - 0.075 * reacts.reduce((m, s) => m + Math.exp(-(((t - s - 0.18) / 0.17) ** 2)) + 0.5 * Math.exp(-(((t - s - 0.62) / 0.16) ** 2)), 0) };
 }

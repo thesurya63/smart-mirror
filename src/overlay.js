@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { smooth } from './util.js';
 
-export function createOverlay(stage, { dive, surface }) {
+export function createOverlay(stage, { dive, surface }, duration) {
   const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 1600 900'); svg.id = 'overlay'; svg.setAttribute('aria-hidden', 'true'); stage.append(svg);
   const p = new THREE.Vector3();
@@ -20,6 +20,8 @@ export function createOverlay(stage, { dive, surface }) {
       }
       const flash = (c) => Math.max(0, 1 - Math.abs(t - c) / 0.55), f = Math.max(smooth(flash(dive)), smooth(flash(surface)));
       if (f > 0) out += `<rect width="1600" height="900" fill="#cfeeff" opacity="${f.toFixed(3)}"/>`;
+      const dark = smooth((t - duration + 1.1) / 0.95);   // the film ends in black
+      if (dark > 0) out += `<rect width="1600" height="900" opacity="${dark.toFixed(3)}"/>`;
       svg.innerHTML = out;
     },
   };

@@ -18,7 +18,7 @@ Open the address it prints and press **Play film**. It draws everything as it pl
 You also need `ffmpeg` and Playwright with Chromium (`npm i -D playwright && npx playwright install chromium`).
 
 ```
-node tools/export.mjs 0 128.875 1280 out/smart-mirror-film.mp4
+node tools/export.mjs 0 131.375 1280 out/smart-mirror-film.mp4
 ```
 
 The numbers are the start and end in seconds, and the width in pixels. This can take an hour or more without a graphics card.

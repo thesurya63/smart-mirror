@@ -8,7 +8,8 @@ from PIL import Image
 SRC = os.path.join(sys.argv[1], 'Assets')
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'models', 'person')
 WHO = os.path.join(SRC, 'Avatars/Adults/Male_Adult_10')
-KEEP = ['AK_09', 'AK_10', 'AK_25', 'AK_44', 'AK_45', 'AK_03', 'AK_01', 'AK_02']   # blinks, jaw, smile, brows
+KEEP = ['AK_09', 'AK_10', 'AK_25', 'AK_44', 'AK_45', 'AK_03', 'AK_01', 'AK_02',
+        'AK_04', 'AK_05', 'AK_07', 'AK_08', 'AK_19', 'AK_20', 'AK_28', 'AK_29', 'AK_48', 'AK_49']   # blinks, jaw, smile, brows; then what a wide smile moves
 CLIPS = {   # name: (file, last frame to keep)
     'idle': ('static/m_idle_neutral_01', None), 'breathe': ('static/m_idle_breathe_01', None),
     'talk': ('static/m_gestic_talk_neutral_01', None), 'talkRelaxed': ('static/m_gestic_talk_relaxed_01', None),

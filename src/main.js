@@ -36,7 +36,7 @@ const person = await createPerson(timeline, mirror, typing, renderer.capabilitie
 room.add(person.group, person.cloth);
 const pressKeys = createKeyPresses(room, typing);
 const inside = createInside(timeline, screen.texture, materials, room.environment);
-const overlay = createOverlay($('stage'), timeline.cues);
+const overlay = createOverlay($("stage"), timeline.cues, timeline.duration);
 const isInside = (time) => time >= timeline.cues.dive && time < timeline.cues.surface;
 if (!baked) console.warn('Baked light is missing or out of date: run npm run bake');
 
@@ -114,7 +114,7 @@ if (!capture) {
   $('seek').oninput = (e) => { update(+e.target.value); if (playing) soundClock = audio.play(t); };
   addEventListener('keydown', (e) => { if (e.code === 'Space' && e.target.tagName !== 'BUTTON') { e.preventDefault(); setPlaying(!playing); } });
 }
-window.film = { ready: true, strokes: typing.strokes, camera, cues: timeline.cues, miss: person.miss, dustMiss: person.dustMiss, typingMiss: person.typingMiss, joint: person.joint, pose: person.update, duration: timeline.duration, scenes: timeline.scenes, seek: update,
+window.film = { ready: true, strokes: typing.strokes, camera, cues: timeline.cues, miss: person.miss, dustMiss: person.dustMiss, typingMiss: person.typingMiss, joint: person.joint, face: person.face, pose: person.update, duration: timeline.duration, scenes: timeline.scenes, seek: update,
   /** For checks only: draw the room from any position. */
   view(from, to, fov = 60) {
     camera.position.set(...from); camera.fov = fov; camera.lookAt(...to); camera.updateProjectionMatrix();

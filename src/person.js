@@ -101,6 +101,10 @@ export async function createPerson(timeline, mirror, typing, aniso) {
     leg(sit - 2.4, SHELF, new THREE.Vector3(2.6, 0, -0.98), SHELF_FACING, Math.PI, { cycles: 1 }),
     leg(stand, new THREE.Vector3(2.12, 0, -1.2), SPOT, 0, facingMirror, { begin: false }),
   ];
+  // At the end he turns away from the mirror and walks out the way he came in
+  { const path = new THREE.CatmullRomCurve3([[SPOT.x, 0, SPOT.z], [0.7, 0, -1.6], [0.52, 0, -1.2], [0.5, 0, -0.3], [0.05, 0, 1.6], [-0.45, 0, 3.6], [-0.5, 0, 6.4]].map((p) => new THREE.Vector3(...p))); path.arcLengthDivisions = 400;
+    const at = L['goodbye-2'].end + 0.25, t1 = len('walkStart'); legs.push({ at, path, want: path.getLength(), turnFrom: facingMirror, begin: true, cycles: 9, t1, t2: t1 + 9 * len('walk'), stop: Infinity }); }
+  const leaving = (t) => smooth((t - legs[3].at + 0.15) / 0.7);     // his eyes and head let go of the mirror as he turns
   const wipeFrom = legs[0].stop - 0.3, wipeTo = legs[1].at - 0.2;
   const nearAngle = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
@@ -114,8 +118,9 @@ export async function createPerson(timeline, mirror, typing, aniso) {
       else if (into < now.t2) { const at = (into - now.t1) % len('walk'); clips.push(['walk', at, 1]); done = travelled('walkStart', Infinity) + Math.floor((into - now.t1) / len('walk')) * stride + travelled('walk', at); }
       else { const at = Math.min(into - now.t2, len('walkStop') - 1e-4); clips.push(['walkStop', at, 1 - smooth((t - now.stop) / FADE)]); done = now.want - stopRun + travelled('walkStop', at); }
       const u = THREE.MathUtils.clamp(done / now.want, 0, 1), dir = now.path.getTangentAt(u);
-      const along = now.begin ? nearAngle(now.turnFrom, Math.atan2(dir.x, dir.z), smooth(into / 1.5)) : Math.atan2(dir.x, dir.z);
-      return { position: now.path.getPointAt(u), yaw: nearAngle(along, now.turnTo, smooth((u - 0.6) / 0.4)), clips, leg: now };
+      const heading = Math.atan2(dir.x, dir.z); let by = heading - now.turnFrom; by = Math.atan2(Math.sin(by), Math.cos(by)); if (now === legs[3] && by < -1) by += 2 * Math.PI; // half a turn: keep going the same way round
+      const along = now.begin ? now.turnFrom + by * smooth(into / 1.5) : heading;
+      return { position: now.path.getPointAt(u), yaw: now.turnTo === undefined ? along : nearAngle(along, now.turnTo, smooth((u - 0.6) / 0.4)), clips, leg: now };
     }
     let done = walkDistance;
     if (t < slowAt) {
@@ -295,6 +300,7 @@ export async function createPerson(timeline, mirror, typing, aniso) {
     if (t >= sit && t < stand) return macScreen.clone().lerp(keysAt, 0.3 * smooth(Math.sin(t * 0.7) * 2.2 - 0.9));
     const ahead = place(t + 0.35), away = new V(Math.sin(ahead.yaw), 0, Math.cos(ahead.yaw)).multiplyScalar(3).add(p.position).setY(1.25);
     if (p.leg === legs[0] || p.leg === legs[1]) { const near = wipeAt(t), k = smooth((t - legs[0].stop + 1.3) / 1.1) * (1 - smooth((t - wipeTo + 0.3) / 1)); return away.lerp(near, k); }
+    if (p.leg === legs[3]) return away;
     return away.lerp(mirror.centre, p.leg === legs[2] ? smooth((t - stand) / 1) : smooth((t - slowAt + 0.4) / 1.2));
   }
   // His head follows one smooth line through the whole film. It is worked out once, then blurred over time, so it can never snap.
@@ -303,7 +309,7 @@ export async function createPerson(timeline, mirror, typing, aniso) {
     const t = i * STEP, p = place(t), seated = t >= sit && t < stand, lean = wiping(t), g = p.yaw;
     const eye = p.position.clone().add(new V(Math.sin(g), 0, Math.cos(g)).multiplyScalar(seated ? 0.1 : 0.06 + 0.2 * lean)).setY(seated ? 1.24 : 1.66 - 0.05 * lean);
     const way = (q) => { const d = q.clone().sub(eye).normalize(); return [wrap(Math.atan2(d.x, d.z) - g), Math.asin(d.y)]; };
-    const a = way(task(t)), b = way(mirror.centre), k = attention.head(t);
+    const a = way(task(t)), b = way(mirror.centre), k = attention.head(t) * (1 - leaving(t));
     const yaw = 1.4 * Math.tanh((a[0] + (b[0] - a[0]) * k) / 1.4);          // eases into the end of a comfortable turn
     track.push([yaw, THREE.MathUtils.clamp(a[1] + (b[1] - a[1]) * k, -0.55, 0.3)]);
   }
@@ -390,7 +396,7 @@ export async function createPerson(timeline, mirror, typing, aniso) {
       dust(t);
     }
 
-    gaze(task(t).lerp(mirror.centre, attention.eyes(t)), t);
+    gaze(task(t).lerp(mirror.centre, attention.eyes(t) * (1 - leaving(t))), t);
     reach(t);
     twist();
 
@@ -401,5 +407,7 @@ export async function createPerson(timeline, mirror, typing, aniso) {
   const joint = (n) => bone(n).getWorldPosition(new V()).toArray();
   rag.simulate(wipeFrom + 0.4, leaveAt + 1.6, grabAt, leaveAt, (t) => { update(t); return { ...handShape(), level: (lifted(t) < 0.5 ? LOWER : UPPER).y }; });
   
-  return { group, cloth, joint, dustMiss: () => dustMiss, update, enterAt, stopAt, miss: () => miss, typingMiss: () => typingMiss };
+  /** For checks: set face shapes by name and read them all. */
+  const face = (set = {}) => { faces.forEach((o, i) => { for (const [k, name] of slots[i]) if (name in set) o.morphTargetInfluences[k] = set[name]; }); return faces.map((o, i) => Object.fromEntries(slots[i].map(([k, n]) => [n, +o.morphTargetInfluences[k].toFixed(2)]))); };
+  return { group, cloth, joint, face, dustMiss: () => dustMiss, update, enterAt, stopAt, miss: () => miss, typingMiss: () => typingMiss };
 }

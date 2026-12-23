@@ -36,6 +36,7 @@ function shots(timeline) {
     [on('email-4'), ...insert],
     [stand, [0.05, 1.55, -0.7], [1.25, 1.33, -2.0], 44, [0.12, 1.55, -0.8]],                     // back to the mirror
     [on('how-1'), null],
+    [L['goodbye-1'].start + 0.55, [0.4, 1.5, -2.62], [0.8, 1.45, -0.3], 43, [0.36, 1.5, -2.7]],     // from beside the mirror: he smiles, then leaves
   ];
 }
 let list;
@@ -45,7 +46,7 @@ export function updateCamera(camera, timeline, t, mirror) {
   const i = list.findLastIndex((s) => t >= s[0]);
   if (i >= 0 && list[i][1]) {
     const [from, a, look, fov, b] = list[i];
-    camera.position.set(...a).lerp(new V(...b), (t - from) / (list[i + 1][0] - from));
+    camera.position.set(...a).lerp(new V(...b), (t - from) / ((list[i + 1]?.[0] ?? timeline.duration) - from));
     camera.fov = fov; camera.lookAt(...look); camera.updateProjectionMatrix();
     return;
   }
