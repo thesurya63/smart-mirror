@@ -2,7 +2,7 @@
 import script from './script.json';
 import voice from './voice.json';
 
-const GAP = 0.5; // pause after each line, seconds
+const GAP = 0.5, REPLY = 0.32; // pause after each line, and before he reacts to an answer, seconds
 
 export function buildTimeline() {
   const scenes = [];
@@ -10,10 +10,11 @@ export function buildTimeline() {
   for (const s of script.scenes) {
     const start = t;
     t += s.lead;
-    const lines = s.lines.map(([speaker, text], i) => {
-      const id = `${s.id}-${i}`;
+    let n = 0;
+    const lines = s.lines.map(([speaker, text, name], i) => {   // a line with its own name does not take a number
+      const id = name ?? `${s.id}-${n++}`;
       const line = { id, speaker, text, start: t, end: t + voice[id].length };
-      t = line.end + GAP;
+      t = line.end + (speaker === 'mirror' && s.lines[i + 1]?.[0] === 'person' ? REPLY : GAP);
       return line;
     });
     t += s.tail;

@@ -6,39 +6,43 @@
       ["mirror", "Good morning, Chiku. Ready for your day?"]
     ] },
     { "id": "briefing", "lead": 0, "tail": 0.5, "lines": [
-      ["person", "What meetings do I have today?"],
+      ["person", "Yeah, almost. What meetings do I have today?"],
       ["mirror", "Two. A team call at 10, and a client demo at 3."],
-      ["person", "And the rest of my schedule?"],
+      ["person", "Ah, great. And the rest of my schedule?"],
       ["mirror", "Gym at 6, then dinner with your family at 8."],
-      ["person", "How is my health looking?"],
+      ["person", "Oh nice, dinner with family! How is my health looking?"],
       ["mirror", "You slept seven hours and walked 6,200 steps yesterday. Drink some water."],
-      ["person", "What's the weather like?"],
-      ["mirror", "Sunny and 29 degrees. Light clothes will be fine."]
+      ["person", "Ha, okay, I will. What's the weather like?"],
+      ["mirror", "Sunny and 29 degrees. Light clothes will be fine."],
+      ["person", "Ah, perfect."]
     ] },
-    { "id": "email", "lead": 0.7, "tail": 0.7, "lines": [
+    { "id": "email", "lead": 4.2, "tail": 0.7, "lines": [
       ["mirror", "One email needs you. Anil asks to move your demo to 4."],
-      ["person", "Reply that 4 works for me."],
+      ["person", "Hmm, okay. Reply that 4 works for me."],
       ["mirror", "Here is the draft: Hi Anil, 4 PM works. See you then."],
-      ["person", "Send it."],
+      ["person", "Yeah, that's good. Send it."],
       ["mirror", "Sent. I also moved the demo to 4 on your calendar."]
     ] },
     { "id": "how", "lead": 0, "tail": 2, "lines": [
-      ["person", "How do you do all this?"],
+      ["person", "Wow, that was quick. How do you do all this?"],
       ["mirror", "I listen to you, Claude works out what you need, and I show it here."],
-      ["person", "Can I see what's inside you?"],
-      ["mirror", "Of course. Touch the screen."]
+      ["person", "Oh, that's clever. Can I see what's inside you?"],
+      ["mirror", "Of course. Touch the screen."],
+      ["person", "Okay, let's see."]
     ] },
     { "id": "inside", "lead": 2.5, "tail": 0.5, "lines": [
       ["mirror", "I am an ordinary monitor in a wooden frame, on a wooden stand."],
       ["mirror", "My screen shows your time, weather and plans."],
       ["mirror", "These let me see and hear you."],
       ["mirror", "This computer runs my program."],
+      ["person", "Ah, got it.", "inside-got-it"],
       ["mirror", "Claude reads your calendar, mail and health data, then answers."],
       ["mirror", "The wooden frame holds it together, and this speaker is my voice."]
     ] },
-    { "id": "goodbye", "lead": 1.5, "tail": 5, "lines": [
-      ["person", "That's brilliant. I have a demo to win."],
-      ["mirror", "Good luck, Chiku. See you tonight."]
+    { "id": "goodbye", "lead": 1.5, "tail": 3.5, "lines": [
+      ["person", "Wow, that's brilliant. Alright, I have a demo to win."],
+      ["mirror", "Good luck, Chiku. See you tonight."],
+      ["person", "Thank you. See you tonight!"]
     ] }
   ]
 }

@@ -352,7 +352,7 @@ export async function createPerson(timeline, mirror, typing, aniso) {
     const [turn, tilt] = headAt(t), sway = Math.sin(t * 0.9) * 0.012 + Math.sin(t * 0.53 + 2) * 0.014, nod = speechFace.nod(t);
     const hang = arms.L.upper.getWorldQuaternion(new Q());
     // The back joins in the turn, as it does when a real person looks round
-    lean(0.24 * busy, (seated ? 0.14 : 0.34) * turn + busy * (0.22 - 1.1 * (cloth.position.x - CLOTH.x)));
+    lean(0.24 * busy, (seated ? 0.05 : 0.34) * turn + busy * (0.22 - 1.1 * (cloth.position.x - CLOTH.x)));
     lookAlong([group.rotation.y + turn + sway, tilt + nod], 0.88);
     if (seated) type(t);
     else if (busy > 0) { // the free arm keeps hanging down while the back leans

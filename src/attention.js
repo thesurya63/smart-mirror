@@ -2,7 +2,7 @@
 import { smooth } from './util.js';
 
 const TURN = 1.15;      // seconds a head turn takes
-const SETTLE = 0.8;     // shortest time worth looking away for
+const SETTLE = 0.6;     // shortest time worth looking away for
 
 export function createAttention(timeline) {
   const lines = timeline.scenes.flatMap((s) => s.lines), { sit, stand } = timeline.cues, holds = [];

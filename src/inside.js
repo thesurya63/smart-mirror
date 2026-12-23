@@ -79,7 +79,7 @@ export function createInside(timeline, picture, materials, environment) {
   });
 
   // ---- Timing
-  const L = timeline.scene('inside').lines, { dive, surface } = timeline.cues;
+  const L = timeline.scene('inside').lines.filter((l) => l.speaker === 'mirror'), { dive, surface } = timeline.cues;
   const during = (i, t, lead = 0.5, out = 0.4) => smooth((t - L[i].start + lead) / 0.7) * (1 - smooth((t - L[i].end - 0.5 + out) / 0.4));
   // Camera, as a turn round the mirror (degrees from the front), distance, height and what it looks at
   const shots = [

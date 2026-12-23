@@ -1,7 +1,7 @@
 // What he types at the Mac, and when each key goes down. The fingers, the keys and the Mac's screen all read this.
 import { rng, smooth } from './util.js';
 
-const TEXT = 'notes for the 4 pm demo. start with the mirror, then the email reply, then a look inside.';
+const TEXT = 'december summary. revenue is up 8 percent on november, costs are nearly flat, and profit is the best this year. cash is healthy too.';
 const PITCH = 0.019, HOME = { L: ['f', 'd', 's', 'a'], R: ['j', 'k', 'l', ';'] };
 const FINGERS = { L: ['frvtgb45', 'dec3', 'swx2', 'aqz1'], R: ['jumyhn67', 'ki,8', 'lo.9', ';p/0'] };
 

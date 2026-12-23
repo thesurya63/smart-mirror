@@ -18,6 +18,10 @@ export function createSpeechFace(timeline, attention, during) {
   const sounds = mine.flatMap((l) => voice[l.id].sounds.map(([p, a, b]) => ({ p, a: l.start + a, b: l.start + b })));
   const beats = mine.flatMap((l) => voice[l.id].beats.map((b) => l.start + b));
 
+  // He reacts to an answer: a smile and lifted brows as it ends, a small nod on his first word
+  const reacts = mine.filter((l) => lines[lines.indexOf(l) - 1]?.speaker === 'mirror').map((l) => l.start);
+  const react = (t) => reacts.reduce((m, s) => Math.max(m, smooth((t - s + 0.45) / 0.5) * (1 - smooth((t - s - 0.7) / 1.1))), 0);
+
   // Blinks now and then, and usually at the start of a turn of the head
   const r = rng(24), blinks = attention.turns.map((t) => t + 0.12);
   for (let b = 1.2; b < timeline.duration; b += 2.2 + r() * 3.4) if (blinks.every((x) => Math.abs(x - b) > 1.1)) blinks.push(b);
@@ -39,11 +43,12 @@ export function createSpeechFace(timeline, attention, during) {
     const blink = blinks.reduce((m, b) => Math.max(m, rise((t - b + 0.08) / 0.08) * (1 - rise((t - b - 0.03) / 0.17))), 0);
     shape.BlinkLeft = shape.BlinkRight = blink;
     const talk = during('person', t), listen = during('mirror', t);
-    shape.SmileLeft = 0.1 + 0.13 * listen + 0.05 * talk; shape.SmileRight = 0.08 + 0.12 * listen + 0.05 * talk;
+    shape.SmileLeft = 0.1 + 0.13 * listen + 0.05 * talk + 0.3 * react(t); shape.SmileRight = 0.08 + 0.12 * listen + 0.05 * talk + 0.27 * react(t);
     // Brows lift a little for a question and on the words he stresses
     const ask = mine.reduce((m, l) => l.text.endsWith('?') ? Math.max(m, smooth((t - l.start) / 0.5) * (1 - smooth((t - l.end) / 0.8))) : m, 0);
-    shape.BrowInnerUp = 0.05 + 0.2 * ask + 0.14 * stress(t);
+    shape.BrowInnerUp = 0.05 + 0.2 * ask + 0.14 * stress(t) + 0.22 * react(t);
   }
   const stress = (t) => beats.reduce((m, b) => Math.max(m, Math.exp(-(((t - b) / 0.2) ** 2))), 0);
-  return { VISEMES, update, /** A small dip of the head on stressed words. */ nod: (t) => -0.045 * beats.reduce((m, b) => m + Math.exp(-(((t - b - 0.05) / 0.2) ** 2)), 0) * during('person', t) };
+  return { VISEMES, update, /** A small dip of the head on stressed words. */ nod: (t) => -0.045 * beats.reduce((m, b) => m + Math.exp(-(((t - b - 0.05) / 0.2) ** 2)), 0) * during('person', t)
+    - 0.075 * reacts.reduce((m, s) => m + Math.exp(-(((t - s - 0.18) / 0.17) ** 2)) + 0.5 * Math.exp(-(((t - s - 0.62) / 0.16) ** 2)), 0) };
 }

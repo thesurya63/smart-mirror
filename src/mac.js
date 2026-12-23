@@ -1,11 +1,13 @@
-// The Mac's screen: Claude, connected to the smart mirror and following the same conversation live.
+// The Mac's screen: his own work, a finance dashboard. The note at the bottom is what his fingers type.
 import * as THREE from 'three';
 import { smooth } from './util.js';
 import { clock } from './screen.js';
 
-const W = 1920, H = 1080, INK = '#151412', SOFT = '#5a574f', CLAY = '#d97757', GREEN = '#3f9c6b', LINE = '#e5e1d6';
-const ACTIONS = { 'briefing-1': 'Checked calendar', 'briefing-3': 'Checked calendar', 'briefing-5': 'Checked health data', 'briefing-7': 'Checked weather',
-  'email-0': 'Checked mail', 'email-2': 'Wrote a draft', 'email-4': 'Sent the reply and moved the demo' };
+const W = 1920, H = 1080, INK = '#191919', SOFT = '#666666', LINE = '#e4e4e4', BLUE = '#257de0', ORANGE = '#f47230', GOOD = '#008a17';
+// Invented figures, but they add up: December is the statement on the right, November is what the changes compare with
+const MONTHS = [['Jul', 61, 44], ['Aug', 64, 45], ['Sep', 68, 47], ['Oct', 72, 48], ['Nov', 78, 50], ['Dec', 84.2, 51]];
+const TILES = [['Revenue', '$84,200', '8%', true], ['Costs', '$51,000', '2%', false], ['Net profit', '$33,200', '19%', true], ['Cash in bank', '$218,400', '18%', true]];
+const STATEMENT = [['Product sales', '52,600'], ['Services', '31,600'], ['Total revenue', '84,200', 1], ['Salaries', '31,400'], ['Rent', '8,200'], ['Marketing', '6,500'], ['Software', '4,900'], ['Total costs', '51,000', 1], ['Net profit', '33,200', 1]];
 
 export function createMacScreen(timeline, typing, aniso) {
   const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
@@ -14,65 +16,53 @@ export function createMacScreen(timeline, typing, aniso) {
   const font = (size, weight) => { x.font = `${weight} ${size}px Screen`; };
   const text = (s, px, py, size, color = INK, weight = 400, align = 'left') => { font(size, weight); x.fillStyle = color; x.textAlign = align; x.fillText(s, px, py); };
   const box = (bx, by, w, h, r, fill, stroke) => { x.beginPath(); x.roundRect(bx, by, w, h, r); x.fillStyle = fill; x.fill(); if (stroke) { x.strokeStyle = stroke; x.lineWidth = 2; x.stroke(); } };
-  const wrap = (s, size, width) => { font(size, 400); const out = ['']; for (const w of s.split(' ')) { const n = `${out.at(-1)} ${w}`.trim(); if (x.measureText(n).width > width && out.at(-1)) out.push(w); else out[out.length - 1] = n; } return out; };
-
-  const feed = timeline.scenes.flatMap((s) => s.lines).flatMap((l) => {
-    const rows = wrap(l.text, 31, 760), out = [];
-    if (ACTIONS[l.id]) out.push({ at: l.start - 0.4, kind: 'action', rows: [ACTIONS[l.id]], h: 66 });
-    out.push({ at: l.start + (l.speaker === 'person' ? 0.3 : 0), kind: l.speaker, rows, h: rows.length * 42 + (l.speaker === 'person' ? 62 : 40), line: l });
-    return out;
-  });
+  const rule = (px, py, w, color = LINE) => { x.fillStyle = color; x.fillRect(px, py, w, 2); };
 
   function update(t) {
-    const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#e9b796'); g.addColorStop(0.5, '#c98a78'); g.addColorStop(1, '#5d5877');
+    const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#9fb8cf'); g.addColorStop(0.5, '#6f8fb0'); g.addColorStop(1, '#3f5877');
     x.fillStyle = g; x.fillRect(0, 0, W, H);
-    x.fillStyle = 'rgba(255,255,255,0.35)'; x.fillRect(0, 0, W, 40);
-    text('Claude', 32, 29, 24, INK, 600); ['File', 'Edit', 'View', 'Window'].forEach((s, i) => text(s, 150 + i * 90, 29, 23)); text(`Tue 22 Dec  ${clock(t)}`, W - 32, 29, 23, INK, 500, 'right');
+    x.fillStyle = 'rgba(255,255,255,0.4)'; x.fillRect(0, 0, W, 40);
+    text('Finance', 32, 29, 24, INK, 600); ['File', 'Edit', 'View', 'Window'].forEach((s, i) => text(s, 156 + i * 90, 29, 23)); text(`Tue 22 Dec  ${clock(t)}`, W - 32, 29, 23, INK, 500, 'right');
 
     // Window
-    x.save(); x.shadowColor = 'rgba(30,15,10,0.45)'; x.shadowBlur = 60; x.shadowOffsetY = 20; box(90, 84, 1740, 930, 22, '#faf9f5'); x.restore();
-    x.save(); x.beginPath(); x.roundRect(90, 84, 1740, 930, 22); x.clip();
-    x.fillStyle = '#f0eee6'; x.fillRect(1230, 84, 600, 930);
-    ['#ec6a5e', '#f4bf4f', '#61c554'].forEach((c, i) => { x.fillStyle = c; x.beginPath(); x.arc(124 + i * 32, 118, 10, 0, 7); x.fill(); });
-    text('Smart Mirror', 660, 128, 30, INK, 600, 'center'); x.fillStyle = LINE; x.fillRect(90, 152, 1140, 2);
+    x.save(); x.shadowColor = 'rgba(10,20,35,0.45)'; x.shadowBlur = 60; x.shadowOffsetY = 20; box(60, 72, 1800, 968, 22, '#f5f6f8'); x.restore();
+    ['#ec6a5e', '#f4bf4f', '#61c554'].forEach((c, i) => { x.fillStyle = c; x.beginPath(); x.arc(98 + i * 32, 108, 10, 0, 7); x.fill(); });
+    text('Finance dashboard', 220, 120, 34, INK, 600); text('December 2026', 1824, 120, 28, SOFT, 500, 'right');
 
-    // Conversation, newest at the bottom
-    x.save(); x.beginPath(); x.rect(90, 156, 1140, 730); x.clip();
-    const seen = feed.filter((f) => t >= f.at);
-    if (!seen.length) { text('Good morning', 660, 480, 64, INK, 500, 'center'); text('Listening for Chiku through the mirror', 660, 540, 31, SOFT, 400, 'center'); }
-    let y = 868;
-    for (const f of [...seen].reverse()) {
-      const k = smooth((t - f.at) / 0.4); y -= f.h * k; if (y < 40) break;
-      x.globalAlpha = k;
-      if (f.kind === 'person') { font(31, 400); const w = Math.max(...f.rows.map((r) => x.measureText(r).width)) + 56; box(1180 - w, y + 6, w, f.rows.length * 42 + 30, 26, '#ebe7da'); f.rows.forEach((r, i) => text(r, 1208 - w, y + 53 + i * 42, 31)); }
-      else if (f.kind === 'mirror') {
-        const said = Math.min(1, (t - f.line.start) / (f.line.end - f.line.start)); let left = Math.ceil(said * f.line.text.length);
-        x.fillStyle = CLAY; x.beginPath(); x.arc(150, y + 30, 11, 0, 7); x.fill();
-        f.rows.forEach((r, i) => { text(r.slice(0, Math.max(0, left)), 184, y + 41 + i * 42, 31); left -= r.length + 1; });
-      } else { text('\u2713', 184, y + 42, 27, GREEN, 600); text(f.rows[0], 216, y + 42, 27, SOFT); }
-      x.globalAlpha = 1;
-    }
-    x.restore();
-    box(140, 904, 1040, 76, 24, '#ffffff', LINE); {
-      const note = typing.typed(t), caret = Math.floor(t * 1.8) % 2 === 0;
-      if (note) { // what his fingers are typing; a long note shows its end
-        font(28, 400); const wide = x.measureText(note).width, px = 176 - Math.max(0, wide - 950);
-        x.save(); x.beginPath(); x.rect(170, 910, 980, 64); x.clip(); text(note, px, 952, 28); x.fillStyle = CLAY; if (caret) x.fillRect(px + wide + 4, 926, 3, 34); x.restore();
-      } else text('Speak to the mirror, or type here', 176, 952, 28, '#a19d92');
-    }
-
-    // Connection panel
-    text('Connected device', 1274, 152, 26, SOFT, 500); box(1274, 176, 512, 250, 24, '#ffffff', LINE);
-    box(1312, 214, 150, 92, 10, '#0d2140', '#9a6a3c'); x.fillStyle = '#5cc8ff'; x.beginPath(); x.arc(1387, 260, 20 + 3 * Math.sin(t * 3), 0, 7); x.fill();
-    text('Smart Mirror', 1488, 250, 34, INK, 600); x.fillStyle = GREEN; x.beginPath(); x.arc(1498, 282, 8, 0, 7); x.fill(); text('Connected', 1516, 292, 27, GREEN, 500);
-    text('Raspberry Pi 4', 1312, 352, 27, SOFT); text('Runs on', 1312, 394, 27, SOFT); text('Claude', 1420, 394, 27, CLAY, 600);
-    text('Can use', 1274, 484, 26, SOFT, 500);
-    const active = seen.findLast((f) => f.kind === 'action'), now = active && t - active.at < 2.5 ? active.rows[0].toLowerCase() : '';
-    [['Microphone', 'mic'], ['Camera', 'cam'], ['Calendar', 'calendar'], ['Mail', 'mail|draft|reply'], ['Health', 'health'], ['Weather', 'weather']].forEach(([n, key], i) => {
-      const by = 506 + i * 74, talking = key === 'mic' && timeline.at(t).line?.speaker === 'person', on = talking || (now && new RegExp(key).test(now));
-      box(1274, by, 512, 62, 16, on ? '#fbe9e0' : '#ffffff', on ? CLAY : LINE); text(n, 1304, by + 41, 28, INK, 500); text(on ? 'In use' : 'On', 1758, by + 41, 26, on ? CLAY : GREEN, 500, 'right');
+    TILES.forEach(([name, value, change, good], i) => {
+      const bx = 96 + i * 436; box(bx, 150, 420, 176, 18, '#ffffff', LINE);
+      text(name, bx + 28, 194, 27, SOFT, 500); text(value, bx + 28, 256, 56, INK, 600);
+      x.fillStyle = good ? GOOD : SOFT; x.beginPath(); x.moveTo(bx + 28, 302); x.lineTo(bx + 38, 286); x.lineTo(bx + 48, 302); x.fill();
+      text(`${change} from November`, bx + 58, 303, 25, SOFT);
     });
-    x.restore();
+
+    // Revenue and costs, month by month
+    box(96, 344, 1060, 536, 18, '#ffffff', LINE); text('Revenue and costs', 124, 394, 30, INK, 600); text('$ thousand', 124, 430, 24, SOFT);
+    [['Revenue', BLUE, 830], ['Costs', ORANGE, 1000]].forEach(([n, c, px]) => { box(px, 374, 22, 22, 5, c); text(n, px + 32, 394, 26, INK, 500); });
+    const base = 822, scale = 3.6;
+    [0, 25, 50, 75, 100].forEach((v) => { rule(190, base - v * scale, 938, v ? '#ededed' : '#bdbdbd'); text(String(v), 174, base - v * scale + 9, 24, SOFT, 400, 'right'); });
+    MONTHS.forEach(([m, income, cost], i) => {
+      const mx = 212 + i * 154;
+      [[income, BLUE], [cost, ORANGE]].forEach(([v, c], j) => { x.beginPath(); x.roundRect(mx + j * 54, base - v * scale, 52, v * scale, [5, 5, 0, 0]); x.fillStyle = c; x.fill(); });
+      text(m, mx + 53, 860, 26, i === 5 ? INK : SOFT, i === 5 ? 600 : 400, 'center');
+    });
+    text('84', 212 + 5 * 154 + 26, base - 84.2 * scale - 10, 25, INK, 600, 'center'); text('51', 212 + 5 * 154 + 80, base - 51 * scale - 10, 25, INK, 600, 'center');
+
+    // The statement; the row he is checking is marked
+    box(1172, 344, 652, 536, 18, '#ffffff', LINE); text('Income statement', 1200, 394, 30, INK, 600); text('$', 1796, 394, 26, SOFT, 500, 'right');
+    const step = t / 2.4, row = (n) => ((Math.floor(n) % STATEMENT.length) + STATEMENT.length) % STATEMENT.length, at = row(step), before = row(step - 1), k = smooth((step % 1) / 0.12);
+    const ry = (i) => 412 + i * 50.5, my = before > at ? ry(at) : ry(before) + (ry(at) - ry(before)) * k;
+    box(1186, my, 624, 48, 10, '#e6f0fc');
+    STATEMENT.forEach(([n, v, total], i) => { if (total) rule(1200, ry(i) - 1, 596, '#cfcfcf'); text(n, 1200, ry(i) + 34, 27, INK, total ? 600 : 400); text(v, 1796, ry(i) + 34, 27, INK, total ? 600 : 400, 'right'); });
+
+    // His note
+    box(96, 898, 1728, 114, 18, '#ffffff', LINE); text('Note', 124, 938, 24, SOFT, 500); {
+      const note = typing.typed(t), caret = Math.floor(t * 1.8) % 2 === 0; font(30, 400);
+      const wide = x.measureText(note).width, px = 124 - Math.max(0, wide - 1640);
+      x.save(); x.beginPath(); x.rect(120, 946, 1680, 60); x.clip();
+      if (note) text(note, px, 984, 30); else text('Add a note', 124, 984, 30, '#8a8a8a');
+      if (note && caret) { x.fillStyle = BLUE; x.fillRect(px + wide + 4, 956, 3, 36); } x.restore();
+    }
     texture.needsUpdate = true;
   }
   update(0);

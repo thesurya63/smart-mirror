@@ -54,8 +54,9 @@ def align_once(audio, text, seed):
 def main():
     OUT.mkdir(parents=True, exist_ok=True); result = {}
     for s in json.load(open('src/script.json'))['scenes']:
-        for i, (who, text) in enumerate(s['lines']):
-            name = f"{s['id']}-{i}"; clip = next(SRC.glob(name + ".*")); a = pcm(clip)
+        n = 0
+        for who, text, *own in s['lines']:
+            name = own[0] if own else f"{s['id']}-{n}"; n += not own; clip = next(SRC.glob(name + ".*")); a = pcm(clip)
             level = np.array([np.sqrt(np.mean(a[k:k + 160].astype(float) ** 2)) for k in range(0, len(a) - 160, 160)])
             loud = np.flatnonzero(level > level.max() * 0.03); start, end = max(0, loud[0] / 100 - 0.04), min(len(a) / RATE, loud[-1] / 100 + 0.08)
             subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', clip, '-af', f"atrim={start}:{end},asetpts=PTS-STARTPTS,afade=t=in:d=0.02,areverse,afade=t=in:d=0.04,areverse,apad=pad_dur=0.25,{SOUND[who]}", '-ac', '1', '-ar', '44100', '-b:a', '128k', OUT / f'{name}.mp3'], check=True)
