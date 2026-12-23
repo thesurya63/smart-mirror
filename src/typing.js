@@ -41,6 +41,7 @@ export function createTyping(timeline) {
   const down = (dt) => smooth((dt + 0.045) / 0.045) * (1 - smooth((dt - 0.045) / 0.05)); // how far a key is pressed
 
   return {
+    strokes: strokes.map((s) => ({ t: s.t, key: s.c })),   // for the typing sounds
     typed: (now) => TEXT.slice(0, strokes.filter((s) => s.t <= now).length),
     /** Where a fingertip is, from the middle of the keyboard: x, z and height over the key tops. 4 is the thumb. */
     finger(side, i, now) {
