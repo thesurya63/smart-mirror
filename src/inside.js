@@ -163,5 +163,5 @@ export function createInside(timeline, picture, materials, environment) {
     { when: [L[5].start + 0.5, L[5].start + 2.3], at: from('box', 0, 0.12, 0.009, 0), to: [-170, -110], title: 'Wooden frame', note: 'holds it together', left: true },
     { when: [L[5].start + 2.7, L[5].end + 0.3], at: () => front.localToWorld(speaker.position.clone().add(new V(-0.03, 0.021, -0.015))), to: [190, -130], title: 'Speaker', note: 'my voice' },
   ];
-  return { scene, update, labels, speakLight: device.speakLight };
+  return { scene, update, labels, speakLight: device.speakLight, /** For tools/parts-picture.mjs. */ kit: { THREE, rounded, front, device, pieces, pi, piHome, speaker, spkHome, camera, cables, hdmiPlug, floor, pulses, orb, cards, waves } };
 }

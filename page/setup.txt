@@ -1,0 +1,32 @@
+# 1. Tools
+sudo apt update && sudo apt full-upgrade -y
+sudo apt install -y python3-venv espeak-ng alsa-utils unzip curl
+
+# 2. Folder, Python packages and the speech model (about 40 MB)
+mkdir -p ~/mirror && cd ~/mirror
+python3 -m venv venv
+./venv/bin/pip install flask anthropic vosk
+curl -LO https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip
+unzip vosk-model-small-en-us-0.15.zip && mv vosk-model-small-en-us-0.15 model
+
+# 3. The program: paste in each file from below, then save it
+nano ~/mirror/mirror.py
+nano ~/mirror/start.sh
+chmod +x ~/mirror/start.sh
+
+# 4. Your key: one line, ANTHROPIC_API_KEY=your-key (no spaces around =)
+touch ~/mirror/key.env && chmod 600 ~/mirror/key.env
+nano ~/mirror/key.env
+
+# 5. Check the microphone and speaker: talk for 3 seconds, then listen
+arecord -d 3 -f S16_LE -r 16000 -c 1 /tmp/test.wav && aplay /tmp/test.wav
+espeak-ng "Hello, I am your mirror"
+
+# 6. Try it (Alt+F4 closes it)
+~/mirror/start.sh
+
+# 7. Last step, once: open it every time the Pi starts
+mkdir -p ~/.config/labwc
+echo "$HOME/mirror/start.sh &" >> ~/.config/labwc/autostart
+sudo raspi-config nonint do_boot_behaviour B4
+sudo reboot

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Build a smart mirror</title>
+<meta name="claude:search" content="A short 3D animated film about a morning with a talking smart mirror, followed by an interactive guide to building one at home. Touch a part of the taken-apart mirror, such as the screen, Raspberry Pi, camera, speaker, wooden box or stand, to see how it is made, its sizes and its price. Includes a shopping list with a running total in dollars or rupees, build steps and a starter program to copy. A DIY exploded view, parts list and mind map.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light;--sand:#e8dccd;--wall:#c9ab8a;--wood:#2a1610;--cream:#fbf1e4;--soft:#dcc3aa;--quiet:#5e4334;--red:#b81f32;--line:#c7b39d}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--wood);color:var(--wood);font:17px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+video{display:block;width:100%;max-height:82vh;aspect-ratio:16/9;background:#000;object-fit:contain}
+section>div,footer>div{max-width:1240px;margin:auto;padding:clamp(28px,4vw,56px) 20px}
+h1,h2{font-size:clamp(32px,4.6vw,50px);line-height:1.05;font-weight:800;margin:0 0 10px;text-wrap:balance}
+h3{font-size:24px;line-height:1.15;font-weight:800;margin:0}
+p{margin:0;max-width:66ch}a{color:inherit;text-underline-offset:3px}ul,ol{margin:0;padding:0;list-style:none}
+button{min-height:44px;border:0;padding:10px 16px;font:600 16px/1.25 Figtree,system-ui,sans-serif;cursor:pointer;color:inherit;border-radius:4px}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.go{background:var(--red);color:#fff}.go:hover{background:#96172a}
+.film{background:var(--wood);color:var(--cream)}.film p{color:var(--soft)}.film :focus-visible{outline-color:#fff}
+.film nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:4px;margin-top:28px}
+.film nav button{min-height:64px;padding:12px 16px;border-radius:0;background:#432519;text-align:left}
+.film nav span{display:block;font-weight:400;color:var(--soft);font-variant-numeric:tabular-nums}
+.film nav button:hover{background:#5a3323}.film nav button[aria-current=true]{background:var(--red)}.film nav button[aria-current=true] span{color:#fff}
+.film .go{display:inline-block;margin-top:22px;padding:12px 20px;font-weight:600;text-decoration:none;border-radius:4px}
+
+.kit{background:var(--sand)}
+.map{display:grid;gap:24px;margin-top:20px}
+.pic{container-type:inline-size;position:relative;align-self:start}
+.stage{--u:1.18cqw;width:118%;margin-left:-18%;position:relative;aspect-ratio:11/9;cursor:pointer;touch-action:manipulation}
+.stage img,.stage svg{position:absolute;pointer-events:none}
+.stage img{transition:transform .9s cubic-bezier(.5,0,.2,1),opacity .35s}
+.stage svg{inset:0;width:100%;height:100%;transition:opacity .3s}
+.stage line{stroke:var(--quiet);stroke-width:1.5;vector-effect:non-scaling-stroke}.stage line.on{stroke:var(--red);stroke-width:3}
+#whole{opacity:0;transform:translateX(calc(-20*var(--u)))}
+.names{display:flex;gap:6px;overflow-x:auto;padding:4px 3px 10px}
+.names button{flex:none;background:#fff9f1;text-align:left;padding:7px 12px;box-shadow:inset 0 0 0 1px var(--line)}
+.names span{display:block;font-weight:400;font-size:14px;color:var(--quiet);font-variant-numeric:tabular-nums;white-space:nowrap}
+.names button:hover{box-shadow:inset 0 0 0 2px var(--red)}.names button[aria-pressed=true]{background:var(--red);color:#fff;box-shadow:none}.names button[aria-pressed=true] span{color:#fff}
+.stage svg{display:none}
+@container(min-width:600px){.stage{--u:1cqw;width:100%;margin-left:0}.stage svg{display:block}.names{position:absolute;inset:0 0 auto;aspect-ratio:11/9;display:block;pointer-events:none;padding:0;overflow:visible;transition:opacity .3s}.names button{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;font-size:15px}.together .names{opacity:0;visibility:hidden}.together svg{opacity:0}}
+.under{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:12px}.under p{font-size:15px;color:var(--quiet);flex:1 1 220px}
+.dark{background:var(--wood);color:var(--cream)}.dark:hover{background:#4a2a1c}
+#panel{background:#fff9f1;border-radius:6px;padding:20px;align-self:start}
+#panel .price{font-size:30px;font-weight:800;line-height:1.1;margin:6px 0 12px;font-variant-numeric:tabular-nums}#panel .price small{display:block;font-size:15px;font-weight:400;color:var(--quiet);line-height:1.4;margin-top:4px}
+#panel p+p{margin-top:10px}
+.near{position:relative;max-width:430px;margin:6px auto 14px}.near img{display:block;width:100%;height:auto}
+.near i{position:absolute;transform:translate(-50%,-50%)}.near i,.pins b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--red);color:#fff;font:600 14px/1 Figtree,sans-serif;box-shadow:0 0 0 2px #fff9f1}
+.pins{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px 14px;margin:0 0 14px}.pins li{display:grid;grid-template-columns:26px 1fr;gap:10px;font-size:16px;line-height:1.3;align-items:center}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:14px 0;padding:12px 0;border-block:1px solid var(--line);font-size:16px;line-height:1.4}dt{color:var(--quiet)}dd{margin:0}
+.flow{margin:16px 0;display:grid;gap:4px}.flow li{padding:10px 14px;background:var(--sand);line-height:1.35}.flow b{display:block}.flow .out{background:var(--wood);color:var(--cream)}
+
+.list{background:var(--wall)}
+.top{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:end;justify-content:space-between}
+.seg{display:inline-flex;background:#fff9f1;border-radius:4px;padding:3px}.seg button{background:none;min-width:64px}.seg button[aria-pressed=true]{background:var(--wood);color:var(--cream)}
+.shop{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:28px;margin-top:24px;align-items:start}
+.rows li{border-top:1px solid #9d7f60}.rows label{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 0;min-height:48px;cursor:pointer}
+.rows input{width:22px;height:22px;margin:0;accent-color:var(--red)}.rows em{display:block;font-style:normal;font-size:15px;line-height:1.35;color:#3f2618}.rows output{font-weight:600;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.rows label:has(input:not(:checked)) output{font-weight:400;opacity:.75}
+.shop h3{margin:0 0 10px}.shop h3:not(:first-child){margin-top:28px}
+.sum{background:var(--wood);color:var(--cream);padding:24px;border-radius:6px;position:sticky;top:16px}.sum strong{display:block;font-size:clamp(28px,3.4vw,40px);line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums;margin:4px 0 12px}.sum p{color:var(--soft);font-size:16px}.sum button{margin-top:16px;width:100%}.sum :focus-visible{outline-color:#fff}
+.sum p+p{margin-top:10px}
+
+.make{background:#fff9f1}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px 36px;margin-top:26px}
+.steps li{border-top:3px solid var(--wood);padding-top:12px}.steps h3{margin-bottom:8px;font-size:21px}.steps p+p{margin-top:8px}
+.steps label{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600;cursor:pointer}.steps input{width:22px;height:22px;accent-color:var(--red);margin:0}.steps li:has(input:checked){border-color:var(--red)}
+.steps .care{border:0;align-self:start;padding:20px 22px;background:var(--red);color:#fff;border-radius:6px}.care p+p{margin-top:8px}.care p{max-width:90ch}
+.code{background:var(--wood);color:var(--cream)}.code p{color:var(--soft)}.code p a{color:var(--cream)}.code :focus-visible,.code summary:focus-visible{outline-color:#fff}
+details{margin-top:12px;background:#3a2016;border-radius:6px}summary{padding:14px 18px;font-weight:600;cursor:pointer;min-height:48px}
+details>div{padding:0 18px 18px}pre{margin:12px 0 0;padding:16px;background:#160a06;border-radius:4px;overflow:auto;max-height:480px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;tab-size:2}
+pre+*,details .go{margin-top:10px}.kitlist{columns:2 320px;column-gap:32px;margin-top:8px}.kitlist li{break-inside:avoid;padding:4px 0;font-size:16px}
+footer{background:var(--wall)}footer p{font-size:16px;max-width:90ch}footer p+p{margin-top:10px}footer details{background:#b89876}footer details p{margin-top:0}
+@media(min-width:1000px){.pic{position:sticky;top:16px}.map{grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);gap:32px}}
+@media(max-width:560px){.rows label{grid-template-columns:28px minmax(0,1fr)}.rows output{grid-column:2;text-align:left}}
+@media(min-width:1130px){.steps .care{grid-column:2/-1}}
+@media(max-width:760px){.shop{grid-template-columns:minmax(0,1fr)}.sum{position:static}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style></head><body>
+<section class="film">
+<video id="film" controls playsinline preload="metadata" poster="poster.jpg" src="film.mp4"></video>
+<div>
+<h1>A morning with a smart mirror</h1>
+<p>On the 15th floor, a young man cleans, works and talks with his mirror. Then he touches the glass, and we go inside. Best with headphones.</p>
+<nav aria-label="Scenes"></nav>
+<a class="go" href="#build">See the parts and build one</a>
+</div></section>
+
+<section class="kit" id="build"><div>
+<h2>Touch a part to see how it works</h2>
+<p>This is the mirror from the film, taken apart. It is really a screen in a wooden box: a small computer behind it listens, asks an AI and answers out loud.</p>
+<div class="map">
+<div class="pic" id="pic">
+<div class="stage" id="stage"><svg viewBox="0 0 110 90" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+<div class="names" role="group" aria-label="Parts of the mirror"></div>
+<div class="under"><button class="dark" id="join">Put it together</button><p>The computer, camera, speaker and plug are drawn larger than life here so you can see them.</p></div>
+</div>
+<div id="panel" aria-live="polite"></div>
+</div></div></section>
+
+<section class="list" id="cost"><div>
+<div class="top"><div><h2>What it costs</h2><p>Untick anything you already have. Prices are typical shop prices we found in December 2026, before delivery. US prices are also before sales tax.</p></div>
+<div class="seg" role="group" aria-label="Currency"><button id="cur-usd" data-c="usd">US $</button><button id="cur-inr" data-c="inr">India ₹</button></div></div>
+<div class="shop"><div><h3>You need</h3><ul class="rows" id="need"></ul><h3>Nice to add</h3><ul class="rows" id="extra"></ul></div>
+<div class="sum"><p>Your total</p><strong id="total"></strong><p id="left"></p><p>You also need a USB keyboard and mouse, for the set-up and to hold the space bar when you talk, and another computer with a card reader to prepare the memory card.</p><p>The AI is extra, but small: about 9 US cents a month for 30 short questions a day with Claude Haiku 5.5. That is our estimate, and a minimum top-up may apply.</p><button class="go" id="copy-list">Copy my shopping list</button></div></div>
+</div></section>
+
+<section class="make" id="steps"><div>
+<h2>How to build it</h2>
+<p>Buy the monitor first and measure it. Every wood size here fits one that is 50 × 29 cm and 4.5 cm deep.</p>
+<ol class="steps"><li class="care"><h3>Stay safe</h3><p>Never open the monitor or a power supply: they can hold a dangerous charge even when unplugged. Buy a monitor whose power supply is a separate block, or leave its cable whole.</p><p>Leave the back of the box open so heat can escape, and tie the back leg to the front legs so the stand cannot slide flat. Keep it away from small children and damp rooms.</p></li></ol>
+</div></section>
+
+<section class="code" id="program"><div>
+<h2>Give it a voice</h2>
+<p>This starter program shows the time, date and weather. Hold the space bar, ask a question and let go: it answers on the screen and out loud. The microphone is on only while you hold.</p>
+<p style="margin-top:10px">We tested it on a normal Linux computer with a stand-in microphone, speaker and AI, not yet on a real Raspberry Pi, so expect to adjust the sound settings. You need Raspberry Pi OS 64-bit with desktop and a Claude API key from <a href="https://platform.claude.com">platform.claude.com</a>.</p>
+<details open><summary>Set-up commands</summary><div><p>Run these one group at a time in the Pi's terminal.</p><button class="go" data-copy="cmd">Copy</button><pre id="cmd" tabindex="0">@@CMD@@</pre></div></details>
+<details><summary>mirror.py, the program</summary><div><p>Change LATITUDE and LONGITUDE to your home. Save it as mirror.py in the mirror folder.</p><button class="go" data-copy="py">Copy</button><pre id="py" tabindex="0">@@PY@@</pre></div></details>
+<details><summary>start.sh, opens the mirror full screen</summary><div><button class="go" data-copy="sh">Copy</button><pre id="sh" tabindex="0">@@SH@@</pre></div></details>
+<details><summary>If something goes wrong</summary><div><ul class="kitlist">
+<li><b>No sound, or from the wrong place:</b> right-click the speaker icon on the desktop and choose the headphone socket.</li>
+<li><b>It hears nothing:</b> right-click the microphone icon and choose the webcam, or put its name from <code>arecord -L</code> in MIC.</li>
+<li><b>No page appears:</b> read <code>mirror.log</code> in the mirror folder.</li>
+<li><b>Starting it again:</b> run <code>pkill -f mirror.py</code> first.</li>
+<li><b>It mishears you:</b> the small speech model is light, not perfect. Speak close to the webcam.</li>
+<li><b>Just want a dashboard?</b> <a href="https://magicmirror.builders">MagicMirror²</a> is a free, well-known program with calendars, news and more.</li>
+</ul></div></details>
+</div></section>
+
+<footer><div>
+<p>A personal project. It is not made, checked or endorsed by Anthropic, Raspberry Pi or any company named here. The film is built in code with Three.js, and all names and numbers on its screens are invented. The film's mirror is a wish: calendar, email and touch need extra work beyond this starter kit.</p>
+<p>Voices, music, footsteps and typing: <a href="https://elevenlabs.io">ElevenLabs</a>. Person and walking: <a href="https://github.com/microsoft/Microsoft-Rocketbox">Microsoft Rocketbox</a>, MIT licence. Furniture, plants and textures: <a href="https://polyhaven.com">Poly Haven</a>. Speech to text: <a href="https://alphacephei.com/vosk/">Vosk</a>. Weather: <a href="https://open-meteo.com">Open-Meteo</a>.</p>
+<details><summary>Where the prices come from</summary><div><p>Ranges come from shop listings in the USA and India, seen through search results in December 2026. Raspberry Pi and memory card prices rose several times this year, so check before you buy. Indian wood and two-way sheet prices, the touch frame, the light strip and the screws, glue and oil are rough estimates.</p>
+<ul class="kitlist"></ul></div></details>
+</div></footer>
+<script>{
+const $=i=>document.getElementById(i),film=$('film'),nav=document.querySelector('.film nav');
+const scenes=[[0,'Morning light'],[10,'Hello, mirror'],[16,'Cleaning the shelves'],[38.7,'At the desk'],[72.5,'How does it work?'],[89.5,'Inside the mirror'],[115,'Goodbye']];
+const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+nav.innerHTML=scenes.map(([s,n],i)=>`<button id="scene-${i}" data-s="${s}">${n}<span>${clock(s)}</span></button>`).join('');
+nav.onclick=e=>{const b=e.target.closest('button');if(!b)return;film.currentTime=+b.dataset.s+.05;film.play().catch(()=>{});film.scrollIntoView({block:'nearest'})};
+film.ontimeupdate=()=>{const i=scenes.findLastIndex(([s])=>film.currentTime>=s);nav.querySelectorAll('button').forEach((b,n)=>b.setAttribute('aria-current',String(n===i&&film.currentTime>0)))};
+
+// Where each layer of the picture sits, in percent, and which part a touch lands on
+const pic=@@PIC@@;
+// id, part, name, note, US $ low and high, India ₹ low and high
+const items=[
+['monitor','screen','22 inch Full HD monitor','With HDMI and a foot that comes off. IPS looks good from the side.',70,120,6000,8600],
+['pi','pi','Raspberry Pi 4, 2 GB','The board only.',68,85,6700,9000],
+['card','pi','32 GB microSD card','Class A1. Holds the system and the program.',18,30,1300,1500],
+['power','cables','15 W USB-C power supply','The official one avoids low-power trouble.',10,16,650,900],
+['hdmi','cables','Micro HDMI to HDMI cable','1 to 1.5 m.',6,11,150,700],
+['webcam','camera','1080p USB webcam','It must have a built-in microphone.',11,40,1000,3200],
+['speaker','speaker','Small powered speaker','USB power, 3.5 mm sound plug.',9,20,650,1300],
+['plank','box','Wood for the box and ledge','2.4 m of 9 × 1.8 cm plank and 2 m of 1 cm strip. Pine is cheap, oak costs more.',8,40,300,1200],
+['fix','box','Screws, hinge, glue, sandpaper, oil','Also small spacers and screws for the Pi, strong tape and cable ties. Rough estimate, less if you have some.',35,50,750,1500],
+['batten','stand','Wood for the stand and bars','7.2 m of roughly 4 × 3 cm batten, such as 3 lengths of 2.4 m. Rough estimate.',12,24,500,1200],
+['glass',null,'Two-way mirror sheet','Acrylic, cut to 50 × 29 cm, 3 mm thick. Makes it a real mirror when the screen is dark. It must say two-way: ordinary mirror sheet blocks the picture.',40,65,500,2500],
+['touch',null,'Touch frame, 21.5 or 22 inch','A plain monitor cannot feel a finger. This USB frame adds touch, and the box must be made to fit it.',60,175,5000,8500],
+['light',null,'Warm USB light strip, 2 m','The glow behind the box in the film.',14,20,400,700]];
+const parts={
+screen:{name:'Screen',at:[32,40.5],to:[38,31],what:'An ordinary computer monitor, laid flat against the front of the box. It shows the time, the weather and the answers.',facts:[['Size','22 inch, about 50 × 29 cm'],['Picture','1920 × 1080'],['Connects by','HDMI, plus its own power']],tip:'Pick one with a flat, thin edge and buttons you can still reach, or that turns on by itself when it gets a picture.'},
+pi:{name:'Computer',at:[11.5,54],to:[29,54],what:'A Raspberry Pi 4, a full computer the size of a bank card. It runs the program and joins your Wi-Fi.',facts:[['Size','8.5 × 5.6 cm'],['Memory','2 GB is enough for this program'],['Sits','Behind the monitor, on one of the bars']],tip:'The microSD card slides in underneath. A Pi 5 works too, but it needs a stronger power supply and has no 3.5 mm sound socket.'},
+camera:{name:'Camera and microphone',at:[30,5.5],to:[47,5],what:'A USB webcam that sits on top of the box. Its microphone hears your questions.',facts:[['Picture','1080p'],['Connects by','USB'],['Used for','Only the microphone, in the starter program']],tip:'You can cover the lens. Nothing in the starter program uses it.'},
+speaker:{name:'Speaker',at:[55,76],to:[55,64],what:'A small speaker hidden behind the monitor. The sound comes out through the open back and bounces off the wall.',facts:[['Size','About 10 × 4 × 3 cm'],['Connects by','3.5 mm plug for sound, USB for power']],tip:'Check that it has a sound plug, not only Bluetooth: a cable never needs pairing.'},
+cables:{name:'Power and cables',at:[42,88],to:[27,82],what:'One lead carries the picture to the screen, one brings the camera’s sound in, one feeds the speaker and one powers the computer.',facts:[['Power','15 W USB-C'],['Picture','Micro HDMI, the socket next to the power'],['Come with the parts','Webcam, speaker and monitor leads']],tip:'Run every lead down the back leg and tie it there. You need two wall sockets: one for the monitor, one for the computer.'},
+box:{name:'Wooden box',at:[72,5.5],to:[60,14],what:'Four planks make a box with no back. A thin lip hides the edge of the monitor, and two upright bars hold it in place from behind.',facts:[['Outside','54 × 33 × 9 cm'],['Top and bottom','2 planks, 54 cm'],['Sides','2 planks, 29.4 cm'],['Bars','2 pieces of batten, 29.4 cm'],['Lip','1 cm strip: 2 of 50.4 cm, 2 of 27.4 cm']],tip:'The box leaves 2 mm of space around the monitor. The brass corners, dial and small holes in the picture are only for looks.'},
+stand:{name:'Stand',at:[91,46],to:[80.5,46],what:'A painter’s easel that puts the middle of the screen at 1.42 m, the right height for someone standing.',facts:[['Front legs','2 pieces, 1.60 m'],['Back leg','1.53 m, 60 cm behind'],['Cross rails','2 pieces, 41.8 cm'],['Rear rail','1 piece, 45 cm'],['Ledge','52 × 9 cm, from the box plank'],['Lean','5 degrees back']],tip:'The low shelf with the books is an extra, made from any spare board.'},
+ai:{name:'The AI',at:[10.5,9],to:[35,21],what:'The clever part is a program, not a thing you buy. Your voice becomes text on the Pi itself. Only that text, with the time and weather, goes to Claude, the AI model. The weather service gets your rough location.',facts:[['Voice to text','Vosk, free, on the Pi'],['Answers','Claude Haiku 5.5, over the internet'],['Text to voice','espeak-ng, free, on the Pi']],tip:'Any AI service with an API can take Claude’s place if you change one function in the program.'}};
+const order=['ai','camera','box','screen','pi','stand','speaker','cables'],owner=[null,'stand','box','box','cables','screen','speaker','pi','camera','box'];
+const close={screen:'monitor',pi:'pi',camera:'webcam',speaker:'speaker',cables:'cables',box:'box',stand:'stand'};
+const layerOf=i=>owner[pic.layers.indexOf(i)+1];
+
+let cur='usd',off=new Set(['glass','touch','light']),done=new Set(),sel=null,joined=false;
+try{const s=JSON.parse(localStorage.getItem('mirror-kit')||'{}');if(s.cur==='inr')cur='inr';if(Array.isArray(s.off))off=new Set(s.off);if(Array.isArray(s.done))done=new Set(s.done)}catch{}
+const keep=()=>{try{localStorage.setItem('mirror-kit',JSON.stringify({cur,off:[...off],done:[...done]}))}catch{}};
+const money=n=>cur==='usd'?'$'+n.toLocaleString('en-US'):'₹'+n.toLocaleString('en-IN');
+const range=r=>r[0]===r[1]?money(r[0]):money(r[0])+' to '+money(r[1]);
+const cost=list=>list.reduce((a,i)=>{const k=cur==='usd'?4:6;return[a[0]+i[k],a[1]+i[k+1]]},[0,0]);
+const priceOf=id=>id==='ai'?'Pennies a month':range(cost(items.filter(i=>i[1]===id)));
+
+// ---- The picture
+const stage=$('stage'),names=document.querySelector('.names'),svg=stage.querySelector('svg');
+const slot=([x,y,w])=>`left:${x}%;top:${y}%;width:${w}%`;
+svg.insertAdjacentHTML('beforebegin',pic.layers.map(l=>{const b=pic.boxes[l],a=pic.apart[l];return`<img src="parts/${l}.webp" alt="" data-l="${l}" style="${slot(b)}${a?`;transform-origin:${(a[0]-b[0])/b[2]*100}% ${(a[1]-b[1])/b[3]*100}%`:''}">`}).join('')+`<img id="whole" src="parts/whole.webp" alt="" style="${slot(pic.boxes.whole)}">`);
+svg.innerHTML=order.map(id=>{const p=parts[id];return`<line data-p="${id}" x1="${p.at[0]*1.1}" y1="${p.at[1]*.9}" x2="${p.to[0]*1.1}" y2="${p.to[1]*.9}"/>`}).join('');
+names.innerHTML=order.map(id=>`<button id="part-${id}" data-p="${id}" style="left:${parts[id].at[0]}%;top:${parts[id].at[1]}%"></button>`).join('');
+const small={pi:3.6,speaker:2.2,webcam:1.9},inside=['pi','speaker','cables','bars'];
+function draw(){
+  $('pic').classList.toggle('together',joined);
+  stage.querySelectorAll('[data-l]').forEach(m=>{const l=m.dataset.l,h=pic.home[l],a=pic.apart[l];
+    m.style.transform=joined?`translate(calc(${h?h[0]-a[0]-20:-20}*var(--u)),calc(${h?(h[1]-a[1])*9/11:0}*var(--u))) scale(${1/(small[l]||1)})`:'none';
+    const lit=!sel||layerOf(l)===sel||(sel==='ai'&&(l==='monitor'||l==='pi'));
+    m.style.opacity=joined?(inside.includes(l)?0:1):lit?1:.16});
+  $('whole').style.transitionDelay=joined?'.75s':'0s';$('whole').style.opacity=joined?1:0;
+  svg.querySelectorAll('line').forEach(l=>l.classList.toggle('on',l.dataset.p===sel));
+  names.querySelectorAll('button').forEach(b=>{const id=b.dataset.p;b.setAttribute('aria-pressed',String(id===sel));b.innerHTML=`${id==='camera'?'Camera':id==='cables'?'Power, cables':parts[id].name}<span>${priceOf(id)}</span>`});
+  $('join').textContent=joined?'Take it apart':'Put it together';
+}
+function panel(){
+  if(!sel){$('panel').innerHTML=`<h3>The whole mirror</h3><p class="price">${range(cost(items.filter(i=>i[1])))}<small>for every part, if you own none of them</small></p><p>Eight parts, and no soldering. If you can cut wood straight and copy a few commands, you can build it.</p><dl><dt>Height</dt><dd>About 1.6 m, standing on the floor</dd><dt>Screen</dt><dd>22 inch</dd><dt>Tools</dt><dd>Saw, drill, screwdriver, clamps, tape measure</dd><dt>Needs</dt><dd>Wi-Fi, two wall sockets, a USB keyboard and mouse</dd></dl><p>Touch any part in the picture, or its name, to see inside it.</p>`;return}
+  const p=parts[sel],mine=items.filter(i=>i[1]===sel),c=close[sel],s=c&&pic.spots[c];
+  $('panel').innerHTML=`<h3>${p.name}</h3><p class="price">${sel==='ai'?'About 9 cents a month<small>our estimate for 30 short questions a day; the other programs are free</small>':range(cost(mine))+(mine.length>1?`<small>${mine.map(i=>`${i[2]}: ${range(cost([i]))}`).join('<br>')}</small>`:'')}</p>`
+  +(s?`<div class="near"><img src="parts/close-${c}.webp" alt="${p.name}, close up" width="${Math.round(s.size[2]*9.6)}" height="${Math.round(s.size[3]*6.4)}">${s.at.map((a,i)=>`<i style="left:${a[1]}%;top:${a[2]}%">${i+1}</i>`).join('')}</div>${s.at.length?`<ol class="pins">${s.at.map((a,i)=>`<li><b>${i+1}</b>${a[0]}</li>`).join('')}</ol>`:''}`:`<ol class="flow"><li><b>You ask</b>The microphone listens while you hold the key</li><li><b>The Pi writes it down</b>Your voice stays at home</li><li class="out"><b>Claude answers</b>Your words go to it as text, never as sound</li><li><b>The mirror speaks</b>And shows the words on the screen</li></ol>`)
+  +`<p>${p.what}</p><dl>${p.facts.map(f=>`<dt>${f[0]}</dt><dd>${f[1]}</dd>`).join('')}</dl><p><b>Good to know:</b> ${p.tip}</p>`;
+}
+function pick(id){sel=id===sel?null:id;if(sel)joined=false;draw();panel();if(sel){const n=$('part-'+sel);names.scrollTo({left:n.offsetLeft-20,behavior:'smooth'})}}
+names.onclick=e=>{const b=e.target.closest('button');if(b)pick(b.dataset.p)};
+const under=e=>{const r=stage.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*110),y=Math.floor((e.clientY-r.top)/r.height*90);let best=null,far=5;
+  for(let j=-4;j<=4;j++)for(let i=-4;i<=4;i++){const d=Math.hypot(i,j),q=x+i,w=y+j;if(d<far&&q>=0&&q<110&&w>=0&&w<90){const k=+pic.grid[w*110+q];if(k){far=d;best=owner[k]}}}return best};
+stage.onclick=e=>{if(joined){joined=false;draw();return}const id=under(e);if(id){if(id!==sel)pick(id)}else if(sel)pick(sel)};
+$('join').onclick=()=>{joined=!joined;sel=null;draw();panel()};
+
+// ---- The shopping list
+const row=i=>`<li><label for="buy-${i[0]}"><input type="checkbox" id="buy-${i[0]}" data-i="${i[0]}"${off.has(i[0])?'':' checked'}><span>${i[2]}<em>${i[3]}</em></span><output>${range(cost([i]))}</output></label></li>`;
+function sum(){const mine=items.filter(i=>!off.has(i[0])),own=items.filter(i=>i[1]&&off.has(i[0]));$('total').textContent=range(cost(mine));
+  $('left').textContent=own.length?`${mine.length} things to buy. You already have ${own.length}.`:`${mine.length} things to buy.`;}
+function shop(){$('need').innerHTML=items.filter(i=>i[1]).map(row).join('');$('extra').innerHTML=items.filter(i=>!i[1]).map(row).join('');
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.c===cur)));sum()}
+document.querySelector('.shop').onchange=e=>{const i=e.target.dataset.i;if(!i)return;e.target.checked?off.delete(i):off.add(i);keep();sum()};
+document.querySelector('.seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.c;keep();shop();draw();panel()};
+async function copy(b,text){const was=b.dataset.was??=b.textContent;try{await navigator.clipboard.writeText(text);b.textContent='Copied'}catch{b.textContent='Copy is blocked: select the text instead'}setTimeout(()=>{b.textContent=was},2000)}
+$('copy-list').onclick=e=>{const mine=items.filter(i=>!off.has(i[0]));copy(e.currentTarget,`Smart mirror shopping list\n${mine.map(i=>`- ${i[2]}: ${range(cost([i]))}. ${i[3]}`).join('\n')}\nTotal: ${range(cost(mine))}, typical prices, December 2026`)};
+document.querySelectorAll('[data-copy]').forEach(b=>{b.onclick=()=>copy(b,$(b.dataset.copy).textContent)});
+
+// ---- The steps
+const steps=[
+['Try it on the table first','Join the Pi, monitor, webcam, speaker, keyboard, mouse and power. Put Raspberry Pi OS on the card with <a href="https://www.raspberrypi.com/software/">Raspberry Pi Imager</a>, then follow the <a href="#program">program section</a>. Fix any trouble now, while everything is easy to reach.'],
+['Make the box','Cut two planks of 54 cm and two of 29.4 cm. Glue and screw them into a frame with the long planks on the outside. Check that both diagonals are equal before the glue sets.'],
+['Add the front lip','Glue the 1 cm strip inside the front edge so it covers the rim of the monitor. Let it dry overnight. Sand everything smooth, then oil the wood and let it dry again.'],
+['Make the stand','Lay the front legs side by side, 50 cm apart from outer edge to outer edge. Screw one rail between them with its middle 34 cm from the floor end, and one at 1.47 m. Screw the ledge to the front of the legs, with its top at 1.255 m. Hinge the back leg to the top rail, then join it to the lower rail with the 45 cm piece so it cannot slide out.'],
+['Fit the parts','Take the monitor off its foot. Lay it face down in the box, on top of the two-way sheet if you bought one. Lay the bars so their 3 cm side runs from front to back, or they will stick out. Rest the two bars against its back and screw them to the top and bottom planks, never into the monitor. Fix the Pi to a bar on small spacers, never bare on metal. Tape the speaker beside it, facing the open back.'],
+['Bring it together','Ask someone to hold the box on the ledge. Drill small guide holes, then screw through each leg from behind into the back edges of both the top and the bottom plank. Put the webcam on top. Tie the leads down the back leg with some slack, and leave the back open.'],
+['Let it start by itself','Run the last group of set-up commands. After that, the mirror opens on its own whenever it gets power.']];
+document.querySelector('.care').insertAdjacentHTML('beforebegin',steps.map(([h,t],i)=>`<li><h3>${i+1}. ${h}</h3><p>${t}</p><label for="step-${i}"><input type="checkbox" id="step-${i}" data-n="${i}"${done.has(i)?' checked':''}>Done</label></li>`).join(''));
+document.querySelector('.steps').onchange=e=>{const n=+e.target.dataset.n;e.target.checked?done.add(n):done.delete(n);keep()};
+
+const seen=[['Raspberry Pi 4 price rise, October 2026','https://assets.theregister.com/2026/10/02/20268/'],['Raspberry Pi 4 2 GB, PiShop (US)','https://www.pishop.us/product/raspberry-pi-4-model-b-2gb/'],['Raspberry Pi 4 2 GB, Silverline (India)','https://www.silverlineelectronics.in/products/raspberry-pi-4-model-b-2gb'],['Pi power supply, SparkFun (US)','https://www.sparkfun.com/raspberry-pi-wall-adapter-power-supply-5-1vdc-3-0a-15-3w-usb-c.html'],['Pi power supply, Robu (India)','https://st.robu.in/product/official-usb-type-c-15-3w-power-supply-for-raspberry-pi-4'],['22 inch monitor, Smartprix (India)','https://www.smartprix.com/monitors/acer-sa222q-g3-22-inch-full-hd-monitor-ppd12plj8dfs'],['Micro HDMI cable, SparkFun (US)','https://www.sparkfun.com/raspberry-pi-official-micro-hdmi-to-hdmi-a-cable-1m.html'],['Two-way acrylic, Canal Plastics (US)','https://www.canalplastic.com/products/see-thru-mirror-acrylic-sheet'],['Touch frame, Tyco Touch (US)','https://tycotouch.com/products/22-inch-magic-touch-screen-overlay-kit'],['Pine board, Strasser (US)','https://www.strasser-hardware.com/products/1x4x8-common-board%7C510823.html']];
+document.querySelector('footer .kitlist').innerHTML=seen.map(([n,u])=>`<li><a href="${u}">${n}</a></li>`).join('');
+shop();draw();panel();
+}</script>
+</body></html>
