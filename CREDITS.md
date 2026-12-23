@@ -17,3 +17,7 @@ Male_Adult_10 and his movements are from the [Microsoft Rocketbox Avatar Library
 ## Screen font
 
 [Inter](https://github.com/rsms/inter) by The Inter Project Authors, SIL Open Font License 1.1 (`public/fonts/OFL.txt`).
+
+## Voices and sound
+
+Voices, music, footsteps and typing were generated with [ElevenLabs](https://elevenlabs.io) on its free plan, which does not allow commercial use and asks for credit. The touch sound and room tone are made in code.
