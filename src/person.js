@@ -332,10 +332,10 @@ export async function createPerson(timeline, mirror, typing, aniso) {
 
   function update(t) {
     posed.forEach((b, i) => b.quaternion.copy(kept[i])); // undo last frame's arm so every frame starts clean
+    placeCloth(t); // it already lies on the shelf before he comes in
     group.visible = t >= enterAt;
     if (!group.visible) return;
     const w = { idle: 0, talk: 0, listen: 0, walk: 0, walkStart: 0, walkStop: 0, sitTable: 0 };
-    placeCloth(t);
     const seated = t >= sit && t < stand, spot = place(t), now = spot.leg;
     group.position.copy(spot.position); group.rotation.y = spot.yaw;
     for (const [n, time, weight] of spot.clips) { acts[n].time = time; w[n] = weight; }

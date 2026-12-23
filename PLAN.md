@@ -38,7 +38,7 @@ Estimates until the voices are recorded.
 | Mirror, parts, sofa, flowers, lamp | Three.js code | Room pieces done in step 1 |
 | Table, cabinet, armchair, plants, vases | Poly Haven models (CC0) | Done in step 1 |
 | Final video | Headless browser frames joined with ffmpeg | Both installed |
-| Voices, music, effects | ElevenLabs connector | Free plan, 10,000 credits, none used |
+| Voices, music, effects | ElevenLabs connector | Voices recorded: Will for him, Sarah for the mirror. Free plan, about 1,500 of 10,000 credits used |
 | Wall art or concept images (optional) | ElevenLabs or Higgsfield connector | Higgsfield has 0 credits. ElevenLabs images would use the voice credits. |
 | Wood, fabric and rug textures, window light | Poly Haven | Ready: a test texture downloaded. Fallback: textures drawn in code. |
 | Placeholder person | `Xbot.glb` from the Three.js examples | Reachable. Has walk and idle, no touch. It is a robot-like mannequin. |
@@ -153,7 +153,7 @@ Stop after each step for review.
 ## Decisions
 
 - **Length:** about 2 minutes. Agreed. The current estimate is 2:05 with the full script.
-- **Voices:** male for the person, female for the mirror. Accents still open; needed by step 5.
+- **Voices:** Will (male, relaxed) for him, Sarah (female, warm) for the mirror, both American English.
 - **Person:** a realistic young man, Male_Adult_10 (red track jacket) from the Microsoft Rocketbox library, MIT licence.
 
 ## Progress

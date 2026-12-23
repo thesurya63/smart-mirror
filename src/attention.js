@@ -2,13 +2,13 @@
 import { smooth } from './util.js';
 
 const TURN = 1.15;      // seconds a head turn takes
-const SETTLE = 1.0;     // shortest time worth looking away for
+const SETTLE = 0.8;     // shortest time worth looking away for
 
 export function createAttention(timeline) {
   const lines = timeline.scenes.flatMap((s) => s.lines), { sit, stand } = timeline.cues, holds = [];
   for (const l of lines) {
     // He turns before he speaks. When the mirror speaks he watches the start of the answer, then carries on working.
-    const [from, to] = l.speaker === 'person' ? [l.start - 0.8, l.end + 0.3] : [l.start - 0.2, l.start + Math.min(1.5, (l.end - l.start) * 0.6)];
+    const [from, to] = l.speaker === 'person' ? [l.start - 0.6, l.end + 0.3] : [l.start - 0.2, l.start + Math.min(0.9, (l.end - l.start) * 0.4)];
     const last = holds.at(-1);
     if (last && from - last[1] < TURN + SETTLE) last[1] = Math.max(last[1], to); else holds.push([from, to]);
   }
