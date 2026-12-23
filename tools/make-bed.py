@@ -64,7 +64,7 @@ if len(music) < total:  # carry on from the start with a long cross-fade
 grid = np.arange(0, film['duration'], 0.05); talk = np.zeros(len(grid))
 for l in film['lines']: talk[(grid > l['start'] - 0.35) & (grid < l['end'] + 0.45)] = 1
 win = np.hanning(17); talk = np.convolve(np.pad(talk, 8, 'edge'), win / win.sum(), 'valid'); level = db(-7 - 7 * talk)
-g = np.interp(np.arange(total) / RATE, grid, level); g[:3 * RATE] *= np.linspace(0, 1, 3 * RATE); g[-4 * RATE:] *= np.linspace(1, 0, 4 * RATE)
+g = np.interp(np.arange(total) / RATE, grid, level); g[:3 * RATE] *= np.linspace(0, 1, 3 * RATE); g[-int(1.8 * RATE):] *= np.linspace(1, 0, int(1.8 * RATE))
 parts['music'] = music[:total] * g[:, None]
 hum = np.cumsum(rng.normal(size=total)); f = np.fft.rfft(hum); q = np.fft.rfftfreq(total, 1 / RATE); f *= (q > 50) / (1 + (q / 350) ** 4); hum = np.fft.irfft(f, total); parts['room'] = np.repeat((hum / np.sqrt(np.mean(hum ** 2)) * 0.0016)[:, None], 2, 1)
 for k, p in parts.items(): out += p; print(f'{k:6} loudest {20 * np.log10(np.abs(p).max()):.1f} dB')
